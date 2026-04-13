@@ -8,7 +8,10 @@
 
   <view class="product-list">
     <view class="product-item" wx:for="{{products}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
-      <image class="product-image" src="{{item.imageUrl || getImageUrl(item.images)}}" mode="aspectFill"></image>
+      <view class="image-wrapper">
+        <image class="product-image" src="{{item.imageUrl}}" mode="aspectFill" lazy-load="{{true}}" binderror="onImageError" data-index="{{index}}"></image>
+        <view class="image-placeholder" wx:if="{{!item.imageUrl || item.imageError}}">📦</view>
+      </view>
       <view class="product-info">
         <view class="product-name">{{item.name}}</view>
         <view class="product-price">¥{{item.price}}</view>
@@ -25,5 +28,4 @@
   </view>
 
   <view class="load-more" wx:if="{{loading}}">加载中...</view>
-  <view class="no-more" wx:if="{{!hasMore && products.length > 0}}">没有更多了</view>
 </view>

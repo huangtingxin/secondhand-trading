@@ -2,7 +2,15 @@
   <!-- 商品图片轮播 -->
   <swiper class="image-swiper" indicator-dots="{{true}}" autoplay="{{false}}">
     <swiper-item wx:for="{{images}}" wx:key="index">
-      <image src="{{baseUrl}}{{item}}" mode="aspectFill"></image>
+      <view class="swiper-image-wrapper">
+        <image src="{{item}}" mode="aspectFill" binderror="onImageError" data-index="{{index}}"></image>
+        <view class="image-placeholder" wx:if="{{!item}}">📦</view>
+      </view>
+    </swiper-item>
+    <swiper-item wx:if="{{images.length === 0}}">
+      <view class="swiper-image-wrapper empty">
+        <text>暂无图片</text>
+      </view>
     </swiper-item>
   </swiper>
 

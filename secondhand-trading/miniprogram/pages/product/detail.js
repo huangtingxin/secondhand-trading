@@ -40,9 +40,31 @@ Page({
           
           console.log('Detail check - product.userId:', product.userId, 'stored userId:', userId, 'isOwner:', isOwner);
           
+          // 处理图片数组
+          let images = [];
+          if (product.imageUrl) {
+            // 使用后端返回的 imageUrl 字段
+            images = [product.imageUrl.startsWith('http') ? product.imageUrl : `${app.globalData.baseUrl}${product.imageUrl}`];
+          }
+          // 兼容旧数据：如果没有 imageUrl 但有 images 字段
+          else if (product.images) {
+            try {
+              const parsed = JSON.parse(product.images);
+              if (Array.isArray(parsed)) {
+                images = parsed.map(img => img.startsWith('http') ? img : `${app.globalData.baseUrl}${img}`);
+              } else {
+                const parts = product.images.split(',');
+                images = parts.map(img => img.trim().startsWith('http') ? img.trim() : `${app.globalData.baseUrl}${img.trim()}`);
+              }
+            } catch (e) {
+              const parts = product.images.split(',');
+              images = parts.map(img => img.trim().startsWith('http') ? img.trim() : `${app.globalData.baseUrl}${img.trim()}`);
+            }
+          }
+          
           this.setData({
             product: product,
-            images: product.images ? product.images.split(',') : [],
+            images: images,
             isOwner: isOwner
           });
         }
@@ -219,7 +241,7 @@ Page({
     return {
       title: this.data.product.name,
       path: `/pages/product/detail?id=${this.data.productId}`,
-      imageUrl: this.data.images.length > 0 ? `${this.data.baseUrl}${this.data.images[0]}` : ''
+      imageUrl: this.data.images.length > 0 ? this.data.images[0] : ''
     };
   },
 
@@ -233,5 +255,14 @@ Page({
       title: '请点击右上角分享',
       icon: 'none'
     });
+  },
+
+  onImageError(e) {
+    const index = e.currentTarget.dataset.index;
+    const images = this.data.images;
+    if (images[index]) {
+      images[index] = ''; // 清空无效图片
+      this.setData({ images });
+    }
   }
 });

@@ -6,7 +6,7 @@ Page({
     products: [],
     services: [],
     pageNum: 1,
-    pageSize: 10,
+    pageSize: 20,
     hasMore: true,
     keyword: '',
     advertisements: [],
@@ -72,11 +72,11 @@ Page({
         if (res.data.code === 200) {
           const { records, current, pages } = res.data.data;
           
-          // 处理图片路径 - 后端返回的是单个路径字符串
+          // 处理图片路径 - 使用后端返回的 imageUrl 字段
           const processedRecords = records.map(product => {
             let imageUrl = '';
-            if (product.images) {
-              imageUrl = `${this.data.baseUrl}${product.images}`;
+            if (product.imageUrl) {
+              imageUrl = product.imageUrl.startsWith('http') ? product.imageUrl : `${this.data.baseUrl}${product.imageUrl}`;
             }
             return { ...product, imageUrl };
           });
@@ -113,11 +113,11 @@ Page({
         if (res.data.code === 200) {
           const { records, current, pages } = res.data.data;
           
-          // 处理图片路径 - 后端返回的是单个路径字符串
+          // 处理图片路径 - 使用后端返回的 imageUrl 字段
           const processedRecords = records.map(product => {
             let imageUrl = '';
-            if (product.images) {
-              imageUrl = `${this.data.baseUrl}${product.images}`;
+            if (product.imageUrl) {
+              imageUrl = product.imageUrl.startsWith('http') ? product.imageUrl : `${this.data.baseUrl}${product.imageUrl}`;
             }
             return { ...product, imageUrl };
           });
@@ -225,12 +225,24 @@ Page({
     });
   },
 
-  // 获取图片URL
+  // 获取图片URL（备用方法，现在后端已返回 imageUrl）
   getImageUrl(images) {
     if (!images) {
-      return '/images/default-product.png';
+      return '';
     }
-    // 后端返回的是单个路径字符串，直接拼接
-    return `${this.data.baseUrl}${images}`;
+    // 尝试解析JSON数组
+    try {
+      const parsed = JSON.parse(images);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed[0].startsWith('http') ? parsed[0] : `${this.data.baseUrl}${parsed[0]}`;
+      }
+    } catch (e) {
+      // 逗号分隔的字符串
+      const parts = images.split(',');
+      if (parts.length > 0 && parts[0]) {
+        return parts[0].trim().startsWith('http') ? parts[0].trim() : `${this.data.baseUrl}${parts[0].trim()}`;
+      }
+    }
+    return '';
   }
 });

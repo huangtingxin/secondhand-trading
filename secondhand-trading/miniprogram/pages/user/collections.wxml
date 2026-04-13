@@ -1,7 +1,7 @@
 <view class="container">
   <view class="collection-list">
     <view class="product-item" wx:for="{{collections}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
-      <image class="product-image" src="{{baseUrl}}{{item.images.split(',')[0]}}" mode="aspectFill"></image>
+      <image class="product-image" src="{{item.imageUrl ? (item.imageUrl.startsWith('http') ? item.imageUrl : baseUrl + item.imageUrl) : ''}}" mode="aspectFill" lazy-load="{{true}}"></image>
       <view class="product-info">
         <view class="product-name">{{item.name}}</view>
         <view class="product-price">¥{{item.price}}</view>

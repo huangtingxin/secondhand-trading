@@ -53,7 +53,14 @@ public class ProductService {
         wrapper.orderByDesc(Product::getIsTop)
                .orderByDesc(Product::getCreateTime);
         
-        return productMapper.selectPage(page, wrapper);
+        Page<Product> result = productMapper.selectPage(page, wrapper);
+        
+        // 处理图片URL
+        result.getRecords().forEach(product -> {
+            product.setImageUrl(extractFirstImage(product.getImages()));
+        });
+        
+        return result;
     }
 
     /**
@@ -66,7 +73,14 @@ public class ProductService {
                .eq(Product::getStatus, 1); // 已上架
         wrapper.orderByDesc(Product::getIsTop)
                .orderByDesc(Product::getCreateTime);
-        return productMapper.selectPage(page, wrapper);
+        Page<Product> result = productMapper.selectPage(page, wrapper);
+        
+        // 处理图片URL
+        result.getRecords().forEach(product -> {
+            product.setImageUrl(extractFirstImage(product.getImages()));
+        });
+        
+        return result;
     }
 
     public Product getProductDetail(Long productId) {
@@ -75,6 +89,8 @@ public class ProductService {
             // 增加浏览量
             product.setViewCount(product.getViewCount() + 1);
             productMapper.updateById(product);
+            // 处理图片URL
+            product.setImageUrl(extractFirstImage(product.getImages()));
         }
         return product;
     }
@@ -105,7 +121,14 @@ public class ProductService {
         wrapper.orderByDesc(Product::getIsTop)
                .orderByDesc(Product::getCreateTime);
         
-        return productMapper.selectPage(page, wrapper);
+        Page<Product> result = productMapper.selectPage(page, wrapper);
+        
+        // 处理图片URL
+        result.getRecords().forEach(product -> {
+            product.setImageUrl(extractFirstImage(product.getImages()));
+        });
+        
+        return result;
     }
 
     public void adminOfflineProduct(Long productId) {
@@ -128,6 +151,42 @@ public class ProductService {
         Page<Product> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
         wrapper.orderByDesc(Product::getCreateTime);
-        return productMapper.selectPage(page, wrapper);
+        Page<Product> result = productMapper.selectPage(page, wrapper);
+        
+        // 处理图片URL
+        result.getRecords().forEach(product -> {
+            product.setImageUrl(extractFirstImage(product.getImages()));
+        });
+        
+        return result;
+    }
+
+    /**
+     * 提取第一张图片URL
+     */
+    private String extractFirstImage(String images) {
+        if (images == null || images.isEmpty()) {
+            return "";
+        }
+        
+        try {
+            // 尝试解析JSON数组
+            if (images.startsWith("[")) {
+                com.alibaba.fastjson2.JSONArray array = com.alibaba.fastjson2.JSON.parseArray(images);
+                if (array != null && !array.isEmpty()) {
+                    String firstImage = array.getString(0);
+                    return firstImage != null ? firstImage : "";
+                }
+            }
+            // 逗号分隔的字符串
+            else if (images.contains(",")) {
+                String[] parts = images.split(",");
+                return parts[0].trim();
+            }
+            // 单张图片路径
+            return images;
+        } catch (Exception e) {
+            return "";
+        }
     }
 }

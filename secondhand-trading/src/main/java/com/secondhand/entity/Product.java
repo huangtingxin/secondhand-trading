@@ -24,6 +24,10 @@ public class Product implements Serializable {
 
     private String images;
 
+    // 第一张图片URL（用于列表展示）
+    @TableField(exist = false)
+    private String imageUrl;
+
     private Integer status;
 
     // 商品类型 0-闲置二手(用户发布) 1-商城(管理员上架)

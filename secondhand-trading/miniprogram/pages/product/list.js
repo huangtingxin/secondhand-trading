@@ -5,7 +5,7 @@ Page({
     baseUrl: app.globalData.baseUrl,
     products: [],
     pageNum: 1,
-    pageSize: 10,
+    pageSize: 20,
     hasMore: true,
     loading: false,
     keyword: '',
@@ -20,6 +20,16 @@ Page({
     // 设置页面标题
     wx.setNavigationBarTitle({
       title: type === 1 ? '商城' : '闲置二手'
+    });
+    this.loadProducts();
+  },
+
+  onShow() {
+    // 每次显示页面时刷新数据（从发布页返回时生效）
+    this.setData({
+      pageNum: 1,
+      hasMore: true,
+      products: []
     });
     this.loadProducts();
   },
@@ -82,9 +92,23 @@ Page({
           
           const processedRecords = records.map(product => {
             let imageUrl = '';
-            if (product.images) {
-              // 后端返回的是单个图片路径字符串，直接拼接
-              imageUrl = `${this.data.baseUrl}${product.images}`;
+            // 使用后端返回的 imageUrl 字段
+            if (product.imageUrl) {
+              imageUrl = product.imageUrl.startsWith('http') ? product.imageUrl : `${this.data.baseUrl}${product.imageUrl}`;
+            }
+            // 兼容旧数据
+            else if (product.images) {
+              try {
+                const parsed = JSON.parse(product.images);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                  imageUrl = parsed[0].startsWith('http') ? parsed[0] : `${this.data.baseUrl}${parsed[0]}`;
+                }
+              } catch (e) {
+                const parts = product.images.split(',');
+                if (parts.length > 0 && parts[0]) {
+                  imageUrl = parts[0].trim().startsWith('http') ? parts[0].trim() : `${this.data.baseUrl}${parts[0].trim()}`;
+                }
+              }
             }
             return { ...product, imageUrl };
           });
@@ -118,6 +142,15 @@ Page({
     wx.navigateTo({
       url: `/pages/product/detail?id=${productId}`
     });
+  },
+
+  onImageError(e) {
+    const index = e.currentTarget.dataset.index;
+    const products = this.data.products;
+    if (products[index]) {
+      products[index].imageError = true;
+      this.setData({ products });
+    }
   },
 
   getImageUrl(images) {

@@ -29,7 +29,6 @@
   <!-- 当前模块标题 -->
   <view class="section-header">
     <text class="section-title">{{currentModuleName}}</text>
-    <text class="section-more" bindtap="goToProductList" wx:if="{{currentModule === 'secondhand' || currentModule === 'mall'}}">查看更多 ›</text>
   </view>
 
   <!-- 商品列表 -->
