@@ -1,0 +1,133 @@
+.login-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.logo {
+  font-size: 120rpx;
+  margin-bottom: 40rpx;
+}
+
+.logo-icon {
+  font-size: 120rpx;
+}
+
+.title {
+  font-size: 48rpx;
+  font-weight: bold;
+  color: white;
+  margin-bottom: 20rpx;
+}
+
+.desc {
+  font-size: 28rpx;
+  color: rgba(255, 255, 255, 0.8);
+  margin-bottom: 60rpx;
+}
+
+.phone-login,
+.test-login {
+  width: 600rpx;
+  margin-bottom: 30rpx;
+}
+
+.form-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20rpx;
+  background-color: rgba(255, 255, 255, 0.9);
+  border-radius: 12rpx;
+  padding: 0 20rpx;
+}
+
+.code-item {
+  justify-content: space-between;
+}
+
+.label {
+  font-size: 28rpx;
+  color: #333;
+  margin-right: 15rpx;
+  min-width: 120rpx;
+}
+
+.input {
+  flex: 1;
+  height: 80rpx;
+  font-size: 28rpx;
+}
+
+.code-input {
+  flex: 1;
+}
+
+.code-btn {
+  width: 200rpx;
+  height: 60rpx;
+  line-height: 60rpx;
+  background-color: #667eea;
+  color: white;
+  border-radius: 8rpx;
+  font-size: 24rpx;
+  padding: 0;
+  margin-left: 15rpx;
+}
+
+.code-btn[disabled] {
+  background-color: #ccc;
+  color: #999;
+}
+
+.login-btn {
+  width: 100%;
+  height: 88rpx;
+  line-height: 88rpx;
+  background-color: #667eea;
+  color: white;
+  border-radius: 44rpx;
+  font-size: 32rpx;
+  font-weight: bold;
+  margin-top: 20rpx;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  width: 600rpx;
+  margin: 20rpx 0;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 24rpx;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
+.divider text {
+  padding: 0 20rpx;
+}
+
+.wechat-btn {
+  width: 600rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+  background-color: #07c160;
+  color: white;
+  border-radius: 44rpx;
+  font-size: 32rpx;
+  font-weight: bold;
+}
+
+.tips {
+  margin-top: 40rpx;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 24rpx;
+}

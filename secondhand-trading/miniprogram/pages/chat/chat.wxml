@@ -1,0 +1,73 @@
+/* 外层容器：flex 垂直布局，占满全屏 */
+.chat-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;            /* 全屏高度 */
+  width: 100%;
+  overflow-x: hidden;       /* 防止水平滚动 */
+  background-color: #f5f5f5;
+}
+
+/* 消息列表区域：自动填满剩余空间 */
+.message-list {
+  flex: 1;
+  width: 100%;
+  padding: 20rpx;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+/* 底部输入栏：固定宽度，flex 子项不溢出 */
+.input-bar {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10rpx 20rpx;
+  background-color: #ffffff;
+  border-top: 1px solid #e0e0e0;
+  gap: 10rpx;               /* 元素间距 */
+  /* 适配全面屏底部安全区 */
+  padding-bottom: calc(10rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(10rpx + env(safe-area-inset-bottom));
+}
+
+/* 图片按钮：固定宽度，不被压缩 */
+.image-btn {
+  flex-shrink: 0;           /* 关键：不缩小 */
+  width: 70rpx;
+  height: 70rpx;
+  background-color: #e0e0e0;
+  border-radius: 50%;
+  font-size: 40rpx;
+  line-height: 70rpx;
+  text-align: center;
+  padding: 0;
+  margin: 0;
+}
+
+/* 输入框：自动伸缩，允许缩小 */
+.message-input {
+  flex: 1;                  /* 占据剩余空间 */
+  min-width: 0;             /* 关键：允许缩小到比内容小，防止溢出 */
+  height: 70rpx;
+  background-color: #f0f0f0;
+  border-radius: 40rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+}
+
+/* 发送按钮：固定宽度，不被压缩 */
+.send-btn {
+  flex-shrink: 0;           /* 关键：不缩小 */
+  width: 120rpx;
+  height: 70rpx;
+  line-height: 70rpx;
+  font-size: 28rpx;
+  background-color: #07c160;
+  color: white;
+  border-radius: 40rpx;
+  text-align: center;
+  padding: 0;
+  margin: 0;
+}

@@ -1,0 +1,107 @@
+========================================
+  登录测试脚本 - 使用说明
+========================================
+
+📋 已创建的文件:
+----------------------------------------
+1. quick-login-test.ps1       - 快速登录测试脚本（推荐使用）
+2. test-login.ps1              - 完整版登录测试脚本
+3. test-login-simple.ps1       - 简化版测试脚本
+
+🚀 快速开始:
+----------------------------------------
+
+步骤1: 确保后端服务正在运行
+   - 检查 8080 端口是否监听
+   - 如果未运行，执行: .\start-backend.bat
+
+步骤2: 查看数据库中的用户
+   打开MySQL命令行或Navicat，执行:
+   
+   USE secondhand_trading;
+   SELECT id, phone, nickname FROM user LIMIT 10;
+
+步骤3: 运行测试脚本
+   在 PowerShell 中执行:
+   
+   .\quick-login-test.ps1
+
+步骤4: 输入用户ID进行登录
+   - 脚本会提示你输入用户ID
+   - 输入数据库中存在的用户ID（例如: 1）
+   - 成功后即可获取Token
+
+📝 测试接口说明:
+----------------------------------------
+
+新增的测试接口: POST /api/auth/test-login
+
+请求参数:
+{
+    "userId": 1
+}
+
+返回数据:
+{
+    "code": 200,
+    "message": "success",
+    "data": {
+        "token": "eyJhbGciOiJIUzI1NiJ9...",
+        "userId": 1,
+        "phone": "13800138000",
+        "nickname": "测试用户",
+        "avatar": null
+    }
+}
+
+⚠️ 重要提示:
+----------------------------------------
+
+1. 测试接口仅用于开发环境
+2. 生产环境请删除以下代码:
+   - AuthController.testLogin() 方法
+   - AuthService.testLogin() 方法
+
+3. 如果数据库中没有用户，需要先初始化:
+   - 执行 resources/schema.sql
+   - 或者通过微信小程序正常注册
+
+🔧 常见问题:
+----------------------------------------
+
+Q1: 脚本报错"无法加载文件"
+A1: 以管理员身份运行PowerShell，执行:
+    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+
+Q2: 提示"用户不存在"
+A2: 检查数据库user表，确认输入的用户ID存在
+
+Q3: 连接失败
+A3: 确认后端服务已启动，访问 http://localhost:8080
+
+Q4: 如何测试其他接口?
+A4: 登录成功后，脚本会询问是否测试其他接口
+    或者使用保存的token手动测试
+
+💡 使用Postman/Apifox测试:
+----------------------------------------
+
+如果不使用脚本，也可以用API工具测试:
+
+1. 创建POST请求
+   URL: http://localhost:8080/api/auth/test-login
+   
+2. 设置请求头
+   Content-Type: application/json
+   
+3. 设置请求体
+   {
+       "userId": 1
+   }
+   
+4. 发送请求，获取token
+
+5. 使用token测试其他接口
+   Authorization: Bearer {token}
+
+========================================

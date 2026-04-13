@@ -1,0 +1,39 @@
+<view class="container">
+  <form bindsubmit="onSubmit">
+    <!-- 商品图片 -->
+    <view class="form-group">
+      <view class="label">商品图片</view>
+      <view class="image-upload">
+        <view class="image-item" wx:for="{{images}}" wx:key="index">
+          <image src="{{item}}" mode="aspectFill"></image>
+          <view class="image-delete" bindtap="deleteImage" data-index="{{index}}">✕</view>
+        </view>
+        <view class="image-add" bindtap="chooseImage" wx:if="{{images.length < 9}}">
+          <text class="icon">+</text>
+          <text>上传图片</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 商品名称 -->
+    <view class="form-group">
+      <view class="label">商品名称</view>
+      <input class="input" name="name" placeholder="请输入商品名称" value="{{product.name}}" maxlength="50" />
+    </view>
+
+    <!-- 商品描述 -->
+    <view class="form-group">
+      <view class="label">商品描述</view>
+      <textarea class="textarea" name="description" placeholder="请描述商品的详细信息" value="{{product.description}}" maxlength="500" />
+    </view>
+
+    <!-- 商品价格 -->
+    <view class="form-group">
+      <view class="label">商品价格</view>
+      <input class="input" name="price" type="digit" placeholder="请输入价格" value="{{product.price}}" />
+    </view>
+
+    <!-- 提交按钮 -->
+    <button class="submit-btn" formType="submit">保存修改</button>
+  </form>
+</view>

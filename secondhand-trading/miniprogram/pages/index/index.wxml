@@ -1,0 +1,78 @@
+<view class="container">
+  <!-- 广告轮播 -->
+  <swiper class="ad-swiper" indicator-dots="{{true}}" autoplay="{{true}}" interval="{{3000}}" wx:if="{{advertisements.length > 0}}">
+    <swiper-item wx:for="{{advertisements}}" wx:key="id">
+      <image src="{{baseUrl}}{{item.image}}" mode="aspectFill" class="ad-image"></image>
+    </swiper-item>
+  </swiper>
+
+  <!-- 功能模块导航 -->
+  <view class="module-nav">
+    <view class="module-item" bindtap="goToModule" data-module="secondhand">
+      <view class="module-icon secondhand-icon">📦</view>
+      <text>闲置二手</text>
+    </view>
+    <view class="module-item" bindtap="goToModule" data-module="mall">
+      <view class="module-icon mall-icon">🛍️</view>
+      <text>商城</text>
+    </view>
+    <view class="module-item" bindtap="goToModule" data-module="service">
+      <view class="module-icon service-icon">️</view>
+      <text>便民服务</text>
+    </view>
+    <view class="module-item" bindtap="goToModule" data-module="affairs">
+      <view class="module-icon affairs-icon">📋</view>
+      <text>办事通</text>
+    </view>
+  </view>
+
+  <!-- 当前模块标题 -->
+  <view class="section-header">
+    <text class="section-title">{{currentModuleName}}</text>
+    <text class="section-more" bindtap="goToProductList" wx:if="{{currentModule === 'secondhand' || currentModule === 'mall'}}">查看更多 ›</text>
+  </view>
+
+  <!-- 商品列表 -->
+  <view class="product-list">
+    <view class="product-item" wx:for="{{products}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
+      <image class="product-image" src="{{item.imageUrl || getImageUrl(item.images)}}" mode="aspectFill"></image>
+      <view class="product-info">
+        <view class="product-name">{{item.name}}</view>
+        <view class="product-price">¥{{item.price}}</view>
+        <view class="product-meta">
+          <text class="view-count">浏览 {{item.viewCount}}</text>
+          <text class="want-count">想要 {{item.wantCount}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 服务项目列表 -->
+    <view class="service-item" wx:for="{{services}}" wx:key="id" bindtap="goToServiceDetail" data-id="{{item.id}}">
+      <image class="service-image" src="{{item.image ? (baseUrl + item.image) : '/images/default-service.png'}}" mode="aspectFill"></image>
+      <view class="service-info">
+        <view class="service-name">{{item.name}}</view>
+        <view class="service-desc">{{item.description}}</view>
+        <view class="service-price">¥{{item.price}}</view>
+      </view>
+    </view>
+
+    <!-- 空状态 -->
+    <view class="empty-state" wx:if="{{products.length === 0 && services.length === 0 && !hasMore}}">
+      <text class="empty-icon">📭</text>
+      <text class="empty-text">暂无数据</text>
+    </view>
+  </view>
+
+  <!-- 加载更多 -->
+  <view class="load-more" wx:if="{{hasMore}}">
+    <text>加载中...</text>
+  </view>
+  <view class="no-more" wx:if="{{!hasMore && (products.length > 0 || services.length > 0)}}">
+    <text>没有更多了</text>
+  </view>
+
+  <!-- 发布按钮（仅闲置二手显示） -->
+  <view class="publish-btn" bindtap="goToPublish" wx:if="{{currentModule === 'secondhand'}}">
+    <text>+</text>
+  </view>
+</view>

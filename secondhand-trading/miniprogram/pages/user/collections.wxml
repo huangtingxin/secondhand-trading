@@ -1,0 +1,16 @@
+<view class="container">
+  <view class="collection-list">
+    <view class="product-item" wx:for="{{collections}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
+      <image class="product-image" src="{{baseUrl}}{{item.images.split(',')[0]}}" mode="aspectFill"></image>
+      <view class="product-info">
+        <view class="product-name">{{item.name}}</view>
+        <view class="product-price">¥{{item.price}}</view>
+        <button class="cancel-btn" catchtap="cancelCollection" data-id="{{item.id}}">取消收藏</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{collections.length === 0}}">
+    <text>暂无收藏</text>
+  </view>
+</view>

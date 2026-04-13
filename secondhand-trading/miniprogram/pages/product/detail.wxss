@@ -1,0 +1,99 @@
+.container {
+  padding-bottom: 120rpx;
+}
+
+.image-swiper {
+  width: 100%;
+  height: 750rpx;
+}
+
+.image-swiper image {
+  width: 100%;
+  height: 100%;
+}
+
+.product-info {
+  margin: 20rpx;
+  padding: 30rpx;
+}
+
+.price {
+  font-size: 48rpx;
+  color: #ff4d4f;
+  font-weight: bold;
+  margin-bottom: 20rpx;
+}
+
+.name {
+  font-size: 36rpx;
+  font-weight: bold;
+  margin-bottom: 20rpx;
+}
+
+.description {
+  font-size: 28rpx;
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 20rpx;
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 24rpx;
+  color: #999;
+}
+
+.action-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background-color: white;
+  padding: 20rpx;
+  box-shadow: 0 -2rpx 10rpx rgba(0, 0, 0, 0.1);
+}
+
+.action-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 24rpx;
+  color: #666;
+}
+
+.action-btn .icon {
+  font-size: 40rpx;
+  margin-bottom: 5rpx;
+}
+
+.contact-btn, .edit-btn, .offline-btn {
+  flex: 3;
+  margin-left: 20rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+  border-radius: 40rpx;
+  font-size: 32rpx;
+}
+
+.contact-btn {
+  background-color: #07c160;
+  color: white;
+}
+
+.buy-btn {
+  background-color: #ff4d4f;
+  color: white;
+}
+
+.edit-btn {
+  background-color: #1890ff;
+  color: white;
+}
+
+.offline-btn {
+  background-color: #fa5151;
+  color: white;
+}

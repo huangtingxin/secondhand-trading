@@ -1,0 +1,23 @@
+<view class="container">
+  <view class="session-list">
+    <view class="session-item" wx:for="{{sessions}}" wx:key="id" bindtap="goToChat" data-session="{{item}}">
+      <image class="avatar" src="/images/default-avatar.png" mode="aspectFill"></image>
+      <view class="session-info">
+        <view class="session-header">
+          <text class="session-name">用户{{item.buyerId === currentUserId ? item.sellerId : item.buyerId}}</text>
+          <text class="session-time">{{item.lastMessageTime}}</text>
+        </view>
+        <view class="session-footer">
+          <text class="last-message">{{item.lastMessage || '暂无消息'}}</text>
+          <view class="unread-badge" wx:if="{{(item.buyerId === currentUserId && item.buyerUnread > 0) || (item.sellerId === currentUserId && item.sellerUnread > 0)}}">
+            {{item.buyerId === currentUserId ? item.buyerUnread : item.sellerUnread}}
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{sessions.length === 0}}">
+    <text>暂无消息</text>
+  </view>
+</view>

@@ -1,0 +1,74 @@
+========================================
+  二手交易平台 - 手动启动步骤
+========================================
+
+请按照以下步骤操作：
+
+【步骤1】初始化数据库
+-------------------
+打开 PowerShell 或 CMD，执行：
+
+cd E:\software\project-java\secondhand-trading
+mysql -u root -proot < src\main\resources\schema.sql
+
+如果提示 mysql 不是命令，请使用完整路径，例如：
+"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -proot < src\main\resources\schema.sql
+
+
+【步骤2】启动后端服务
+-------------------
+在 PowerShell 或 CMD 中执行：
+
+cd E:\software\project-java\secondhand-trading
+mvn clean spring-boot:run
+
+或者双击运行 "启动项目.bat" 文件
+
+
+【步骤3】验证服务
+-------------------
+启动成功后，浏览器访问：http://localhost:8080
+
+看到欢迎页面说明启动成功！
+
+
+【常见问题解决】
+-------------------
+
+问题1：java: 错误: 不支持发行版本 5
+解决：确保安装了 JDK 17，并设置 JAVA_HOME 环境变量
+     检查命令：java -version
+     应该显示：java version "17.x.x"
+
+问题2：端口8080被占用
+解决：修改 application.yml 中的 server.port 为其他端口，如 8081
+
+问题3：数据库连接失败
+解决：检查 MySQL 是否启动
+     确认用户名密码正确（root/root）
+     确认数据库 secondhand_trading 已创建
+
+问题4：mvn 命令找不到
+解决：需要安装 Maven 并配置到环境变量 PATH
+
+
+【配置信息】
+-------------------
+数据库地址：localhost:3306
+数据库名：secondhand_trading
+用户名：root
+密码：root
+
+后端端口：8080
+上传路径：E:/software/project-java/secondhand-trading/uploads/
+
+
+【小程序配置】
+-------------------
+1. 用微信开发者工具打开 miniprogram 目录
+2. 修改 app.js 中的 baseUrl 为：http://localhost:8080
+3. 勾选"不校验合法域名"选项
+4. 编译运行
+
+
+祝使用愉快！

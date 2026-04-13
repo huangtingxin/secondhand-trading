@@ -1,0 +1,46 @@
+<view class="container">
+  <!-- 商品图片轮播 -->
+  <swiper class="image-swiper" indicator-dots="{{true}}" autoplay="{{false}}">
+    <swiper-item wx:for="{{images}}" wx:key="index">
+      <image src="{{baseUrl}}{{item}}" mode="aspectFill"></image>
+    </swiper-item>
+  </swiper>
+
+  <!-- 商品信息 -->
+  <view class="product-info card">
+    <view class="price">¥{{product.price}}</view>
+    <view class="name">{{product.name}}</view>
+    <view class="description">{{product.description}}</view>
+    <view class="meta">
+      <text>浏览 {{product.viewCount}}</text>
+      <text>想要 {{product.wantCount}}</text>
+      <text>{{product.createTime}}</text>
+    </view>
+  </view>
+
+  <!-- 底部操作栏 -->
+  <view class="action-bar">
+    <view class="action-btn" bindtap="toggleCollection">
+      <text class="icon">{{isCollected ? '❤️' : '🤍'}}</text>
+      <text>收藏</text>
+    </view>
+    <view class="action-btn" bindtap="onShare">
+      <text class="icon">📤</text>
+      <text>分享</text>
+    </view>
+    <!-- 闲置二手模式 -->
+    <button class="contact-btn" bindtap="contactSeller" wx:if="{{!isOwner && product.type === 0 && product.status === 1}}">
+      我想要
+    </button>
+    <!-- 商城模式 -->
+    <button class="buy-btn" bindtap="buyNow" wx:if="{{!isOwner && product.type === 1 && product.status === 1}}">
+      立即购买
+    </button>
+    <button class="edit-btn" bindtap="goToEdit" wx:if="{{isOwner}}">
+      编辑
+    </button>
+    <button class="offline-btn" bindtap="offlineProduct" wx:if="{{isOwner}}">
+      下架
+    </button>
+  </view>
+</view>
