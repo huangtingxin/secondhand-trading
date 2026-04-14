@@ -5,13 +5,16 @@ Page({
   data: {
     products: [],
     pageNum: 1,
-    pageSize: 10,
+    pageSize: 20,
     hasMore: true,
     loading: false,
-    baseUrl: app.globalData.baseUrl || 'http://192.168.2.66:8081'
+    baseUrl: app.globalData.baseUrl || 'http://192.168.2.4:8081',
+    categories: [],        // 父类品类列表
+    selectedCategoryId: null,  // 选中的品类ID
   },
 
   onLoad() {
+    this.loadCategories();
     this.loadProducts();
   },
 
@@ -23,6 +26,7 @@ Page({
 
   onPullDownRefresh() {
     this.setData({ products: [], pageNum: 1, hasMore: true });
+    this.loadCategories();
     this.loadProducts();
   },
 
@@ -33,17 +37,54 @@ Page({
     }
   },
 
+  // 加载父类品类
+  loadCategories() {
+    wx.request({
+      url: `${this.data.baseUrl}/api/category/tree`,
+      success: (res) => {
+        if (res.data.code === 200) {
+          const categories = res.data.data || [];
+          // 只取父类（没有parentId或parentId为0的）
+          const parentCategories = categories.filter(c => !c.parentId || c.parentId === 0);
+          this.setData({ categories: parentCategories });
+        }
+      }
+    });
+  },
+
+  // 选择品类筛选
+  selectCategory(e) {
+    const categoryId = e.currentTarget.dataset.id;
+    // 切换选中状态
+    const newCategoryId = this.data.selectedCategoryId === categoryId ? null : categoryId;
+    this.setData({ 
+      selectedCategoryId: newCategoryId,
+      products: [],
+      pageNum: 1,
+      hasMore: true
+    });
+    this.loadProducts();
+  },
+
   loadProducts() {
     if (this.data.loading || !this.data.hasMore) return;
     
     this.setData({ loading: true });
     
+    const url = `${this.data.baseUrl}/api/product/mall/list`;
+    const data = {
+      pageNum: this.data.pageNum,
+      pageSize: this.data.pageSize
+    };
+    
+    // 如果选中了品类，添加品类筛选参数
+    if (this.data.selectedCategoryId) {
+      data.categoryId = this.data.selectedCategoryId;
+    }
+    
     wx.request({
-      url: `${this.data.baseUrl}/api/product/mall/list`,
-      data: {
-        pageNum: this.data.pageNum,
-        pageSize: this.data.pageSize
-      },
+      url: url,
+      data: data,
       success: (res) => {
         if (res.data.code === 200) {
           const data = res.data.data;
@@ -52,11 +93,12 @@ Page({
           const processedRecords = (data.records || []).map(product => {
             let imageUrl = '';
             if (product.images) {
+              const firstImage = product.images.split(',')[0];
               // 如果是相对路径，拼接 baseUrl
-              if (product.images.startsWith('http')) {
-                imageUrl = product.images;
+              if (firstImage.startsWith('http')) {
+                imageUrl = firstImage;
               } else {
-                imageUrl = this.data.baseUrl + product.images;
+                imageUrl = this.data.baseUrl + firstImage;
               }
             }
             return { ...product, imageUrl };

@@ -5,7 +5,7 @@
     <block wx:for="{{messages}}" wx:key="id">
       <!-- 消息项 -->
       <view class="message-item {{item.senderId !== currentUserId ? 'other' : 'mine'}}" id="msg{{item.id}}">
-        <image class="avatar" src="{{baseUrl}}{{item.senderAvatar || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+        <image class="avatar" src="{{item.senderAvatar ? (item.senderAvatar.startsWith('http') ? item.senderAvatar : baseUrl + item.senderAvatar) : '/images/default-avatar.png'}}" mode="aspectFill"></image>
         <view class="message-content">
           <!-- 发送者昵称 -->
           <view class="sender-name">{{item.senderNickname || '用户'}}</view>
@@ -13,10 +13,18 @@
           <view class="bubble" wx:if="{{item.messageType === 1}}">{{item.content}}</view>
           <!-- 图片消息 -->
           <image class="bubble-image" wx:if="{{item.messageType === 2}}" 
-                 src="{{baseUrl}}{{item.content}}" 
+                 src="{{item.content.startsWith('http') ? item.content : baseUrl + item.content}}" 
                  mode="aspectFill" 
                  bindtap="previewImage" 
-                 data-url="{{baseUrl}}{{item.content}}"></image>
+                 data-url="{{item.content}}"></image>
+          <!-- 商品卡片消息 -->
+          <view class="product-card" wx:if="{{item.messageType === 3}}" bindtap="goToProduct" data-id="{{item.productId}}">
+            <image class="card-image" src="{{item.productImage ? (item.productImage.startsWith('http') ? item.productImage : baseUrl + item.productImage) : '/images/default-product.png'}}" mode="aspectFill"></image>
+            <view class="card-info">
+              <text class="card-name">{{item.productName || '商品'}}</text>
+              <text class="card-price">¥{{item.productPrice || '0'}}</text>
+            </view>
+          </view>
         </view>
       </view>
     </block>

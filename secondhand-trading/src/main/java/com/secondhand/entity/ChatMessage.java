@@ -3,6 +3,7 @@ package com.secondhand.entity;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -24,6 +25,12 @@ public class ChatMessage implements Serializable {
     private String content;
 
     private Integer isRead;
+
+    // 商品卡片相关字段（用于 messageType = 3）
+    private Long productId;
+    private String productName;
+    private String productImage;
+    private BigDecimal productPrice;
 
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;

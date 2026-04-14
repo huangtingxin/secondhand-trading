@@ -10,7 +10,7 @@ Page({
     quantity: 1,
     currentPrice: 0,
     currentStock: 0,
-    baseUrl: app.globalData.baseUrl || 'http://192.168.2.66:8081',
+    baseUrl: app.globalData.baseUrl || 'http://192.168.2.4:8081',
     currentIndex: 0,
     userId: null,
     showOrderForm: false,
@@ -120,7 +120,20 @@ Page({
   },
 
   goToChat() {
-    wx.showToast({ title: '请联系客服下单', icon: 'none' });
+    if (!app.checkLogin()) {
+      return;
+    }
+    // 跳转到客服聊天页面
+    // 传递商品信息给客服
+    const productInfo = {
+      id: this.data.product.id,
+      name: this.data.product.name,
+      price: this.data.currentPrice,
+      image: this.data.images.length > 0 ? this.data.images[0] : ''
+    };
+    wx.navigateTo({
+      url: `/pages/chat/chat?type=customer&productId=${this.data.product.id}&productInfo=${encodeURIComponent(JSON.stringify(productInfo))}`
+    });
   },
 
   // 显示订单表单

@@ -76,4 +76,30 @@ public class ChatController {
         result.put("unreadCount", unreadCount);
         return Result.success(result);
     }
+
+    /**
+     * 初始化客服会话
+     */
+    @PostMapping("/customer/init")
+    public Result<Map<String, Object>> initCustomerService(HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute("userId");
+        
+        // 获取或创建客服会话（客服ID固定为 999999）
+        Long CUSTOMER_SERVICE_ID = 999999L;
+        Long sessionId = chatService.createOrGetSession(userId, CUSTOMER_SERVICE_ID, null);
+        
+        Map<String, Object> result = new HashMap<>();
+        result.put("sessionId", sessionId);
+        result.put("serviceId", CUSTOMER_SERVICE_ID);
+        return Result.success(result);
+    }
+
+    /**
+     * 获取所有客服会话（管理员用）
+     */
+    @GetMapping("/customer/sessions")
+    public Result<List<Map<String, Object>>> getCustomerSessions() {
+        List<Map<String, Object>> sessions = chatService.getCustomerSessions();
+        return Result.success(sessions);
+    }
 }

@@ -67,11 +67,17 @@ public class ProductService {
     /**
      * 获取商城商品列表(管理员上架)
      */
-    public Page<Product> getMallProductList(Integer pageNum, Integer pageSize) {
+    public Page<Product> getMallProductList(Integer pageNum, Integer pageSize, Long categoryId) {
         Page<Product> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Product::getType, 1) // 商城商品
                .eq(Product::getStatus, 1); // 已上架
+        
+        // 按品类筛选
+        if (categoryId != null) {
+            wrapper.eq(Product::getCategoryId, categoryId);
+        }
+        
         wrapper.orderByDesc(Product::getIsTop)
                .orderByDesc(Product::getCreateTime);
         return productMapper.selectPage(page, wrapper);

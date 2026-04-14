@@ -79,8 +79,9 @@ public class ProductController {
     @GetMapping("/mall/list")
     public Result<Page<Product>> getMallProductList(
             @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
-        Page<Product> page = productService.getMallProductList(pageNum, pageSize);
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam(required = false) Long categoryId) {
+        Page<Product> page = productService.getMallProductList(pageNum, pageSize, categoryId);
         return Result.success(page);
     }
 

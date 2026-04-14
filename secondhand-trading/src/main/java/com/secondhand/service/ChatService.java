@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ChatService {
@@ -57,6 +58,28 @@ public class ChatService {
         message.setMessageType(messageType);
         message.setContent(content);
         message.setIsRead(0);
+
+        // 处理商品卡片消息（messageType = 3）
+        if (messageType == 3 && content != null) {
+            try {
+                // content 是 JSON 格式的商品信息
+                com.alibaba.fastjson2.JSONObject productInfo = 
+                    com.alibaba.fastjson2.JSON.parseObject(content);
+                if (productInfo != null) {
+                    if (productInfo.get("id") != null) {
+                        message.setProductId(productInfo.getLong("id"));
+                    }
+                    message.setProductName(productInfo.getString("name"));
+                    message.setProductImage(productInfo.getString("image"));
+                    if (productInfo.get("price") != null) {
+                        message.setProductPrice(new java.math.BigDecimal(productInfo.get("price").toString()));
+                    }
+                }
+            } catch (Exception e) {
+                // 解析失败，忽略
+            }
+        }
+
         chatMessageMapper.insert(message);
 
         // 更新会话的最后消息和未读数
@@ -151,5 +174,40 @@ public class ChatService {
         }
         
         return totalUnread;
+    }
+
+    /**
+     * 获取所有客服会话（管理员用）
+     */
+    public List<Map<String, Object>> getCustomerSessions() {
+        Long CUSTOMER_SERVICE_ID = 999999L;
+        
+        // 查询所有与客服的会话
+        LambdaQueryWrapper<ChatSession> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ChatSession::getSellerId, CUSTOMER_SERVICE_ID)
+               .orderByDesc(ChatSession::getLastMessageTime);
+        
+        List<ChatSession> sessions = chatSessionMapper.selectList(wrapper);
+        
+        List<Map<String, Object>> result = new java.util.ArrayList<>();
+        for (ChatSession session : sessions) {
+            Map<String, Object> item = new java.util.HashMap<>();
+            item.put("id", session.getId());
+            item.put("userId", session.getBuyerId());
+            item.put("unreadCount", session.getBuyerUnread());
+            item.put("lastMessage", session.getLastMessage());
+            item.put("lastMessageTime", session.getLastMessageTime());
+            
+            // 获取用户信息
+            User user = userMapper.selectById(session.getBuyerId());
+            if (user != null) {
+                item.put("userNickname", user.getNickname());
+                item.put("userAvatar", user.getAvatar());
+            }
+            
+            result.add(item);
+        }
+        
+        return result;
     }
 }

@@ -46,8 +46,28 @@
         .upload-box { width: 148px; height: 148px; border: 2px dashed #d9d9d9; border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #8c939d; }
         .upload-box:hover { border-color: #409eff; }
         
-        .spec-table { margin-top: 10px; }
+        .spec-table { margin-top: 10px; width: 100%; }
         .spec-table .el-input { width: 100%; }
+        .spec-table .el-input__inner { padding-left: 8px; padding-right: 8px; }
+        
+        /* 客户中心样式 */
+        .chat-card { min-height: 500px; }
+        .chat-messages { height: 400px; overflow-y: auto; padding: 10px; background: #f5f7fa; border-radius: 4px; margin-bottom: 10px; }
+        .chat-message { display: flex; margin-bottom: 20px; }
+        .chat-message.user { flex-direction: row; }
+        .chat-message.service { flex-direction: row-reverse; }
+        .message-avatar { flex-shrink: 0; margin: 0 10px; }
+        .message-content { max-width: 70%; }
+        .message-sender { font-size: 12px; color: #999; margin-bottom: 4px; }
+        .message-bubble { display: inline-block; padding: 10px 15px; border-radius: 8px; background: white; word-break: break-all; }
+        .chat-message.service .message-bubble { background: #409eff; color: white; }
+        .message-image img { border-radius: 8px; cursor: pointer; }
+        .message-product { display: flex; background: white; border-radius: 8px; padding: 10px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .message-product:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .message-product .product-info { margin-left: 10px; display: flex; flex-direction: column; justify-content: center; }
+        .message-product .product-name { font-size: 14px; color: #333; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .message-product .product-price { font-size: 16px; color: #ff4d4f; font-weight: bold; }
+        .chat-input-area { display: flex; align-items: center; }
     </style>
 </head>
 <body>
@@ -89,6 +109,7 @@
                 <el-menu-item index="services"><span>便民服务</span></el-menu-item>
                 <el-menu-item index="ads"><span>广告管理</span></el-menu-item>
                 <el-menu-item index="users"><span>用户管理</span></el-menu-item>
+                <el-menu-item index="customer"><span>客户中心</span></el-menu-item>
             </el-menu>
         </div>
 
@@ -308,6 +329,77 @@
                     </div>
                 </div>
 
+                <!-- 客户中心 -->
+                <div v-if="activeMenu === 'customer'">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">客户咨询列表</span>
+                        </div>
+                        <el-table :data="customerSessions" v-loading="customerLoading" stripe @row-click="selectCustomerSession">
+                            <el-table-column label="用户" width="120">
+                                <template #default="{ row }">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <el-avatar :size="32" :src="row.userAvatar || ''" icon="el-icon-user"></el-avatar>
+                                        <span>{{ row.userNickname || '用户' + row.userId }}</span>
+                                    </div>
+                                </template>
+                            </el-table-column>
+                            <el-table-column prop="lastMessage" label="最后消息" min-width="200" show-overflow-tooltip></el-table-column>
+                            <el-table-column prop="lastMessageTime" label="时间" width="180"></el-table-column>
+                            <el-table-column label="未读" width="80">
+                                <template #default="{ row }">
+                                    <el-badge :value="row.unreadCount" :hidden="row.unreadCount === 0" type="danger"></el-badge>
+                                </template>
+                            </el-table-column>
+                            <el-table-column label="操作" width="100" fixed="right">
+                                <template #default="{ row }">
+                                    <el-button size="small" type="primary" @click.stop="selectCustomerSession(row)">查看</el-button>
+                                </template>
+                            </el-table-column>
+                        </el-table>
+                    </div>
+
+                    <!-- 聊天记录区域 -->
+                    <div v-if="currentCustomerSession" class="card chat-card">
+                        <div class="card-header">
+                            <span class="card-title">与 {{ currentCustomerSession.userNickname || '用户' }} 的聊天</span>
+                            <el-button size="small" @click="closeChat">关闭</el-button>
+                        </div>
+                        <div class="chat-messages" ref="chatMessages">
+                            <div v-for="msg in currentMessages" :key="msg.id" 
+                                 :class="['chat-message', msg.senderId === 999999 ? 'service' : 'user']">
+                                <div class="message-avatar">
+                                    <el-avatar :size="36" :src="msg.senderId === 999999 ? '' : msg.senderAvatar" icon="el-icon-user"></el-avatar>
+                                </div>
+                                <div class="message-content">
+                                    <div class="message-sender">{{ msg.senderNickname || (msg.senderId === 999999 ? '客服' : '用户') }}</div>
+                                    <!-- 文本消息 -->
+                                    <div v-if="msg.messageType === 1" class="message-bubble">{{ msg.content }}</div>
+                                    <!-- 图片消息 -->
+                                    <div v-else-if="msg.messageType === 2" class="message-image">
+                                        <el-image :src="getImageUrl(msg.content)" fit="contain" :preview-src-list="[getImageUrl(msg.content)]" style="max-width: 200px; max-height: 200px;"></el-image>
+                                    </div>
+                                    <!-- 商品卡片 -->
+                                    <div v-else-if="msg.messageType === 3" class="message-product" @click="viewProduct(msg.productId)">
+                                        <el-image :src="getImageUrl(msg.productImage)" fit="cover" style="width: 60px; height: 60px;"></el-image>
+                                        <div class="product-info">
+                                            <div class="product-name">{{ msg.productName }}</div>
+                                            <div class="product-price">¥{{ msg.productPrice }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chat-input-area">
+                            <el-input v-model="customerInput" placeholder="输入回复内容..." style="flex: 1; margin-right: 10px;"></el-input>
+                            <el-upload :action="API_BASE + '/file/upload'" :headers="{ token: token }" :show-file-list="false" :on-success="handleCustomerImageUpload">
+                                <el-button icon="el-icon-picture">图片</el-button>
+                            </el-upload>
+                            <el-button type="primary" @click="sendCustomerMessage" style="margin-left: 10px;">发送</el-button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- 品类维护 -->
                 <div v-if="activeMenu === 'category'">
                     <div class="card">
@@ -315,26 +407,32 @@
                             <span class="card-title">品类列表</span>
                             <el-button type="primary" @click="showCategoryDialog()">+ 添加一级品类</el-button>
                         </div>
-                        <el-table :data="categories" v-loading="categoryLoading" row-key="id" default-expand-all stripe>
-                            <el-table-column prop="id" label="ID" width="80"></el-table-column>
-                            <el-table-column prop="name" label="品类名称"></el-table-column>
+                        <el-table :data="categoryTree" v-loading="categoryLoading" row-key="id" default-expand-all stripe>
+                            <el-table-column prop="name" label="品类名称" width="200"></el-table-column>
                             <el-table-column prop="sortOrder" label="排序" width="80"></el-table-column>
+                            <el-table-column label="层级" width="80">
+                                <template #default="{ row }">
+                                    <el-tag type="primary">一级</el-tag>
+                                </template>
+                            </el-table-column>
                             <el-table-column label="状态" width="80">
                                 <template #default="{ row }">
                                     <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '禁用' }}</el-tag>
                                 </template>
                             </el-table-column>
-                            <el-table-column label="操作" width="200" fixed="right">
+                            <el-table-column label="操作" width="280" fixed="right">
                                 <template #default="{ row }">
-                                    <div style="display: flex; gap: 8px; align-items: center;">
+                                    <div style="display: flex; flex-wrap: nowrap; gap: 4px;">
+                                        <el-button size="small" type="success" @click="addChildCategory(row)">添加子类</el-button>
                                         <el-button size="small" type="primary" @click="showCategoryDialog(row)">编辑</el-button>
-                                        <el-button size="small" type="success" @click="addChildCategory(row)" v-if="row.parentId === 0">添加子类</el-button>
                                         <el-button size="small" :type="row.status === 1 ? 'warning' : 'success'" @click="toggleCategoryStatus(row)">{{ row.status === 1 ? '禁用' : '启用' }}</el-button>
                                         <el-button type="danger" size="small" @click="deleteCategory(row)">删除</el-button>
                                     </div>
                                 </template>
                             </el-table-column>
                         </el-table>
+                        
+
                     </div>
                 </div>
             </div>
@@ -392,16 +490,19 @@
                 </div>
                 <el-button size="small" @click="addSpec">+ 添加规格</el-button>
                 <el-table v-if="productForm.specs.length" :data="productForm.specs" class="spec-table" border style="margin-top: 10px">
-                    <el-table-column label="规格" min-width="160">
-                        <template #default="{ row }"><el-input v-model="row.specName" placeholder="如：红色/L码"></el-input></template>
+                    <el-table-column label="规格类型" width="140">
+                        <template #default="{ row }"><el-input v-model="row.specName" placeholder="如：颜色" size="small"></el-input></template>
                     </el-table-column>
-                    <el-table-column label="价格" width="120">
-                        <template #default="{ row }"><el-input-number v-model="row.price" :min="0" :precision="2" size="small"></el-input-number></template>
+                    <el-table-column label="规格值" width="140">
+                        <template #default="{ row }"><el-input v-model="row.specValue" placeholder="如：红色" size="small"></el-input></template>
+                    </el-table-column>
+                    <el-table-column label="价格" width="140">
+                        <template #default="{ row }"><el-input-number v-model="row.price" :min="0" :precision="2" size="small" style="width: 100%"></el-input-number></template>
                     </el-table-column>
                     <el-table-column label="库存" width="120">
-                        <template #default="{ row }"><el-input-number v-model="row.stock" :min="0" size="small"></el-input-number></template>
+                        <template #default="{ row }"><el-input-number v-model="row.stock" :min="0" size="small" style="width: 100%"></el-input-number></template>
                     </el-table-column>
-                    <el-table-column label="操作" width="80">
+                    <el-table-column label="操作" width="80" align="center">
                         <template #default="{ $index }"><el-button type="danger" size="small" @click="removeSpec($index)">删除</el-button></template>
                     </el-table-column>
                 </el-table>
@@ -449,6 +550,15 @@
     <!-- 品类对话框 -->
     <el-dialog v-model="categoryDialogVisible" :title="isEditCategory ? '编辑品类' : '添加品类'" width="500px">
         <el-form :model="categoryForm" label-width="100px">
+            <el-form-item label="所属父类" v-if="isEditCategory && categoryForm.parentId !== 0">
+                <el-input :value="categoryForm.parentName" disabled></el-input>
+            </el-form-item>
+            <el-form-item label="父类选择" v-if="!isEditCategory">
+                <el-select v-model="categoryForm.parentId" placeholder="请选择父类（一级品类选择“不限”）" clearable style="width: 100%">
+                    <el-option label="作为一级品类" :value="0"></el-option>
+                    <el-option v-for="cat in categoryTree" :key="cat.id" :label="cat.name" :value="cat.id"></el-option>
+                </el-select>
+            </el-form-item>
             <el-form-item label="品类名称" required>
                 <el-input v-model="categoryForm.name" placeholder="请输入品类名称"></el-input>
             </el-form-item>
@@ -565,11 +675,20 @@ const app = createApp({
         
         // 品类相关
         const categories = ref([]);
+        const categoryTree = ref([]);  // 树形结构品类
         const categoryLoading = ref(false);
         const categoryDialogVisible = ref(false);
         const isEditCategory = ref(false);
-        const categoryForm = ref({ id: null, parentId: 0, name: '', sortOrder: 0, status: 1 });
+        const categoryForm = ref({ id: null, parentId: 0, parentName: '', name: '', sortOrder: 0, status: 1 });
         const categoryOptions = ref([]);
+
+        // 客户中心相关
+        const customerLoading = ref(false);
+        const customerSessions = ref([]);      // 客户会话列表
+        const currentCustomerSession = ref(null);  // 当前选中的会话
+        const currentMessages = ref([]);       // 当前会话的消息
+        const customerInput = ref('');         // 客服输入框
+        const CUSTOMER_SERVICE_ID = 999999;   // 客服ID
 
         const pageTitle = computed(() => {
             const titles = { 
@@ -580,7 +699,8 @@ const app = createApp({
                 services: '便民服务', 
                 ads: '广告管理', 
                 users: '用户管理',
-                category: '品类维护'
+                category: '品类维护',
+                customer: '客户中心'
             };
             return titles[activeMenu.value] || '';
         });
@@ -645,6 +765,7 @@ const app = createApp({
             else if (activeMenu.value === 'ads') loadAds();
             else if (activeMenu.value === 'users') loadUsers();
             else if (activeMenu.value === 'category') loadCategories();
+            else if (activeMenu.value === 'customer') loadCustomerSessions();
             else if (activeMenu.value === 'dashboard') loadStats();
         };
 
@@ -770,6 +891,106 @@ const app = createApp({
             userLoading.value = false;
         };
 
+        // ==================== 客户中心 ====================
+        const loadCustomerSessions = async () => {
+            customerLoading.value = true;
+            try {
+                // 获取所有与客服的会话
+                const res = await fetch(`${API_BASE}/chat/customer/sessions`, {
+                    headers: { token: token.value }
+                });
+                const data = await res.json();
+                if (data.code === 200) {
+                    customerSessions.value = data.data || [];
+                }
+            } catch (e) {
+                console.error('加载客户会话失败:', e);
+                customerSessions.value = [];
+            }
+            customerLoading.value = false;
+        };
+
+        const selectCustomerSession = async (session) => {
+            currentCustomerSession.value = session;
+            // 加载该会话的消息
+            try {
+                const res = await fetch(`${API_BASE}/chat/messages?sessionId=${session.id}&pageNum=1&pageSize=100`, {
+                    headers: { token: token.value }
+                });
+                const data = await res.json();
+                if (data.code === 200) {
+                    currentMessages.value = data.data || [];
+                    // 滚动到底部
+                    setTimeout(() => {
+                        const chatMessages = document.querySelector('.chat-messages');
+                        if (chatMessages) {
+                            chatMessages.scrollTop = chatMessages.scrollHeight;
+                        }
+                    }, 100);
+                }
+            } catch (e) {
+                console.error('加载消息失败:', e);
+                currentMessages.value = [];
+            }
+        };
+
+        const closeChat = () => {
+            currentCustomerSession.value = null;
+            currentMessages.value = [];
+        };
+
+        const sendCustomerMessage = async () => {
+            if (!customerInput.value.trim() || !currentCustomerSession.value) return;
+
+            const content = customerInput.value;
+            customerInput.value = '';
+
+            try {
+                await fetch(`${API_BASE}/chat/send`, {
+                    method: 'POST',
+                    headers: { token: token.value, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sessionId: currentCustomerSession.value.id,
+                        receiverId: currentCustomerSession.value.userId,
+                        messageType: 1,
+                        content: content
+                    })
+                });
+                // 刷新消息
+                selectCustomerSession(currentCustomerSession.value);
+            } catch (e) {
+                ElementPlus.ElMessage.error('发送失败');
+            }
+        };
+
+        const handleCustomerImageUpload = async (res) => {
+            if (res.code !== 200 || !currentCustomerSession.value) {
+                ElementPlus.ElMessage.error('上传失败');
+                return;
+            }
+
+            const imageUrl = res.data.url;
+            try {
+                await fetch(`${API_BASE}/chat/send`, {
+                    method: 'POST',
+                    headers: { token: token.value, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sessionId: currentCustomerSession.value.id,
+                        receiverId: currentCustomerSession.value.userId,
+                        messageType: 2,
+                        content: imageUrl
+                    })
+                });
+                selectCustomerSession(currentCustomerSession.value);
+            } catch (e) {
+                ElementPlus.ElMessage.error('发送失败');
+            }
+        };
+
+        const viewProduct = (productId) => {
+            window.open(`${window.location.origin}/#/mall/detail?id=${productId}`, '_blank');
+        };
+
         // ==================== 品类管理 ====================
         const loadCategories = async () => {
             if (!token.value || token.value === 'undefined') {
@@ -778,23 +999,33 @@ const app = createApp({
             }
             categoryLoading.value = true;
             try {
-                const res = await fetch(`${API_BASE}/category/all`, { 
-                    headers: { 'token': token.value } 
-                });
-                const data = await res.json();
-                if (data.code === 200) {
-                    categories.value = data.data || [];
-                    // 构建级联选择器选项
-                    buildCategoryOptions();
+                // 同时获取扁平列表和树形结构
+                const [allRes, treeRes] = await Promise.all([
+                    fetch(`${API_BASE}/category/all`, { headers: { 'token': token.value } }),
+                    fetch(`${API_BASE}/category/tree`, { headers: { 'token': token.value } })
+                ]);
+                const allData = await allRes.json();
+                const treeData = await treeRes.json();
+                
+                if (allData.code === 200) {
+                    categories.value = allData.data || [];
                 }
-            } catch (e) { ElementPlus.ElMessage.error('加载失败'); }
+                if (treeData.code === 200) {
+                    categoryTree.value = treeData.data || [];
+                }
+                // 构建级联选择器选项
+                buildCategoryOptions();
+            } catch (e) { 
+                console.error('加载品类失败:', e);
+                ElementPlus.ElMessage.error('加载品类失败');
+            }
             categoryLoading.value = false;
         };
 
         const buildCategoryOptions = () => {
-            // 扁平化为级联选择器需要的格式
+            // 使用树形结构构建级联选择器
             const options = [];
-            for (const cat of categories.value) {
+            for (const cat of categoryTree.value) {
                 const option = { id: cat.id, name: cat.name, children: [] };
                 if (cat.children && cat.children.length > 0) {
                     for (const child of cat.children) {
@@ -809,9 +1040,24 @@ const app = createApp({
         const showCategoryDialog = (category = null) => {
             isEditCategory.value = !!(category && category.id);
             if (category && category.id) {
-                categoryForm.value = { ...category };
+                // 编辑时显示父类名称
+                let parentName = '';
+                if (category.parentId && category.parentId !== 0) {
+                    const parent = categoryTree.value.find(p => p.id === category.parentId);
+                    if (parent) parentName = parent.name;
+                    else {
+                        // 在子类中查找父类
+                        for (const p of categoryTree.value) {
+                            if (p.children && p.children.find(c => c.id === category.id)) {
+                                parentName = p.name;
+                                break;
+                            }
+                        }
+                    }
+                }
+                categoryForm.value = { ...category, parentName };
             } else {
-                categoryForm.value = { id: null, parentId: 0, name: '', sortOrder: 0, status: 1 };
+                categoryForm.value = { id: null, parentId: 0, parentName: '', name: '', sortOrder: 0, status: 1 };
             }
             categoryDialogVisible.value = true;
         };
@@ -1264,15 +1510,16 @@ const app = createApp({
 
         return {
             API_BASE, token, isLoggedIn, loginForm, loginLoading, adminInfo, activeMenu, loading, saving,
-            orderLoading, serviceLoading, adLoading, userLoading, categoryLoading, stats, products, orders, services, ads, users, categories,
+            orderLoading, serviceLoading, adLoading, userLoading, categoryLoading, customerLoading, stats, products, orders, services, ads, users, categories, categoryTree,
             productDialogVisible, isEdit, productForm, fileInput,
             serviceDialogVisible, serviceForm, serviceFileInput,
             adDialogVisible, adForm, adFileInput,
             categoryDialogVisible, isEditCategory, categoryForm, categoryOptions,
             orderDetailVisible, currentOrder, orderItems, pageTitle,
+            customerSessions, currentCustomerSession, currentMessages, customerInput,
             getImageUrl, getStatusType, getStatusText,
             handleLogin, handleLogout, handleMenuSelect, loadData,
-            loadIdleProducts, loadMallProducts, loadOrders, loadServices, loadAds, loadUsers, loadStats, loadCategories,
+            loadIdleProducts, loadMallProducts, loadOrders, loadServices, loadAds, loadUsers, loadStats, loadCategories, loadCustomerSessions,
             showProductDialog, editProduct, triggerUpload, handleFileSelect, removeImage, addSpec, removeSpec, saveProduct,
             toggleProductStatus, deleteProduct,
             showMallProductDialog, editMallProduct, toggleMallProductStatus, deleteMallProduct,
@@ -1281,6 +1528,7 @@ const app = createApp({
             showAdDialog, handleAdFileSelect, saveAd, toggleAdStatus,
             toggleUserStatus,
             showCategoryDialog, addChildCategory, saveCategory, toggleCategoryStatus, deleteCategory,
+            selectCustomerSession, closeChat, sendCustomerMessage, handleCustomerImageUpload, viewProduct,
             viewOrderDetail, confirmDelivery
         };
     }
