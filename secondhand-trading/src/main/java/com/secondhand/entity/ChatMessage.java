@@ -33,4 +33,11 @@ public class ChatMessage implements Serializable {
 
     @TableLogic
     private Integer deleted;
+
+    // 非数据库字段，用于返回发送者信息
+    @TableField(exist = false)
+    private String senderNickname;
+
+    @TableField(exist = false)
+    private String senderAvatar;
 }

@@ -76,8 +76,16 @@
             <div class="sidebar-header">二手交易平台</div>
             <el-menu :default-active="activeMenu" @select="handleMenuSelect">
                 <el-menu-item index="dashboard"><span>数据概览</span></el-menu-item>
-                <el-menu-item index="mall"><span>商城商品</span></el-menu-item>
+                <el-sub-menu index="mall-menu">
+                    <template #title><span>商品管理</span></template>
+                    <el-menu-item index="idle"><span>闲置商品</span></el-menu-item>
+                    <el-menu-item index="mall"><span>商城商品</span></el-menu-item>
+                </el-sub-menu>
                 <el-menu-item index="orders"><span>订单管理</span></el-menu-item>
+                <el-sub-menu index="settings">
+                    <template #title><span>基础设置</span></template>
+                    <el-menu-item index="category"><span>品类维护</span></el-menu-item>
+                </el-sub-menu>
                 <el-menu-item index="services"><span>便民服务</span></el-menu-item>
                 <el-menu-item index="ads"><span>广告管理</span></el-menu-item>
                 <el-menu-item index="users"><span>用户管理</span></el-menu-item>
@@ -106,12 +114,11 @@
                     </el-row>
                 </div>
 
-                <!-- 商城商品 -->
-                <div v-if="activeMenu === 'mall'">
+                <!-- 闲置商品 -->
+                <div v-if="activeMenu === 'idle'">
                     <div class="card">
                         <div class="card-header">
-                            <span class="card-title">商城商品列表</span>
-                            <el-button type="primary" @click="showProductDialog">+ 添加商品</el-button>
+                            <span class="card-title">闲置商品列表</span>
                         </div>
                         <el-table :data="products" v-loading="loading" stripe>
                             <el-table-column prop="id" label="ID" width="80"></el-table-column>
@@ -121,6 +128,7 @@
                                 </template>
                             </el-table-column>
                             <el-table-column prop="name" label="商品名称"></el-table-column>
+                            <el-table-column prop="userId" label="发布者ID" width="100"></el-table-column>
                             <el-table-column prop="price" label="价格" width="100">
                                 <template #default="{ row }">¥{{ row.price }}</template>
                             </el-table-column>
@@ -129,12 +137,51 @@
                                     <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '上架' : '下架' }}</el-tag>
                                 </template>
                             </el-table-column>
+                            <el-table-column label="操作" width="200" fixed="right">
+                                <template #default="{ row }">
+                                    <div style="display: flex; gap: 8px; align-items: center;">
+                                        <el-button size="small" :type="row.status === 1 ? 'warning' : 'success'" @click="toggleIdleProductStatus(row)">{{ row.status === 1 ? '下架' : '上架' }}</el-button>
+                                        <el-button type="danger" size="small" @click="deleteIdleProduct(row)">删除</el-button>
+                                    </div>
+                                </template>
+                            </el-table-column>
+                        </el-table>
+                    </div>
+                </div>
+
+                <!-- 商城商品 -->
+                <div v-if="activeMenu === 'mall'">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">商城商品列表</span>
+                            <el-button type="primary" @click="showMallProductDialog">+ 添加商品</el-button>
+                        </div>
+                        <el-table :data="products" v-loading="loading" stripe>
+                            <el-table-column prop="id" label="ID" width="80"></el-table-column>
+                            <el-table-column label="图片" width="100">
+                                <template #default="{ row }">
+                                    <el-image v-if="row.images" :src="getImageUrl(row.images.split(',')[0])" style="width: 60px; height: 60px;" fit="cover"></el-image>
+                                </template>
+                            </el-table-column>
+                            <el-table-column prop="name" label="商品名称"></el-table-column>
+                            <el-table-column label="价格" width="120">
+                                <template #default="{ row }">
+                                    <span v-if="row.hasSpecs">¥{{ row.minSpecPrice }}起</span>
+                                    <span v-else>¥{{ row.price }}</span>
+                                </template>
+                            </el-table-column>
+                            <el-table-column prop="stock" label="库存" width="80"></el-table-column>
+                            <el-table-column label="状态" width="80">
+                                <template #default="{ row }">
+                                    <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '上架' : '下架' }}</el-tag>
+                                </template>
+                            </el-table-column>
                             <el-table-column label="操作" width="240" fixed="right">
                                 <template #default="{ row }">
                                     <div style="display: flex; gap: 8px; align-items: center;">
-                                        <el-button type="primary" size="small" @click="editProduct(row)">编辑</el-button>
-                                        <el-button size="small" :type="row.status === 1 ? 'warning' : 'success'" @click="toggleProductStatus(row)">{{ row.status === 1 ? '下架' : '上架' }}</el-button>
-                                        <el-button type="danger" size="small" @click="deleteProduct(row)">删除</el-button>
+                                        <el-button type="primary" size="small" @click="editMallProduct(row)">编辑</el-button>
+                                        <el-button size="small" :type="row.status === 1 ? 'warning' : 'success'" @click="toggleMallProductStatus(row)">{{ row.status === 1 ? '下架' : '上架' }}</el-button>
+                                        <el-button type="danger" size="small" @click="deleteMallProduct(row)">删除</el-button>
                                     </div>
                                 </template>
                             </el-table-column>
@@ -260,6 +307,36 @@
                         </el-table>
                     </div>
                 </div>
+
+                <!-- 品类维护 -->
+                <div v-if="activeMenu === 'category'">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">品类列表</span>
+                            <el-button type="primary" @click="showCategoryDialog()">+ 添加一级品类</el-button>
+                        </div>
+                        <el-table :data="categories" v-loading="categoryLoading" row-key="id" default-expand-all stripe>
+                            <el-table-column prop="id" label="ID" width="80"></el-table-column>
+                            <el-table-column prop="name" label="品类名称"></el-table-column>
+                            <el-table-column prop="sortOrder" label="排序" width="80"></el-table-column>
+                            <el-table-column label="状态" width="80">
+                                <template #default="{ row }">
+                                    <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '禁用' }}</el-tag>
+                                </template>
+                            </el-table-column>
+                            <el-table-column label="操作" width="200" fixed="right">
+                                <template #default="{ row }">
+                                    <div style="display: flex; gap: 8px; align-items: center;">
+                                        <el-button size="small" type="primary" @click="showCategoryDialog(row)">编辑</el-button>
+                                        <el-button size="small" type="success" @click="addChildCategory(row)" v-if="row.parentId === 0">添加子类</el-button>
+                                        <el-button size="small" :type="row.status === 1 ? 'warning' : 'success'" @click="toggleCategoryStatus(row)">{{ row.status === 1 ? '禁用' : '启用' }}</el-button>
+                                        <el-button type="danger" size="small" @click="deleteCategory(row)">删除</el-button>
+                                    </div>
+                                </template>
+                            </el-table-column>
+                        </el-table>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -274,8 +351,20 @@
                     </el-form-item>
                 </el-col>
                 <el-col :span="12">
+                    <el-form-item label="商品分类" required>
+                        <el-cascader v-model="productForm.categoryId" :options="categoryOptions" :props="{ label: 'name', value: 'id', checkStrictly: true }" placeholder="请选择分类" style="width: 100%"></el-cascader>
+                    </el-form-item>
+                </el-col>
+            </el-row>
+            <el-row :gutter="20">
+                <el-col :span="12">
                     <el-form-item label="价格" required>
                         <el-input-number v-model="productForm.price" :min="0" :precision="2" style="width: 100%"></el-input-number>
+                    </el-form-item>
+                </el-col>
+                <el-col :span="12">
+                    <el-form-item label="库存" required>
+                        <el-input-number v-model="productForm.stock" :min="0" style="width: 100%"></el-input-number>
                     </el-form-item>
                 </el-col>
             </el-row>
@@ -298,22 +387,19 @@
                 <input ref="fileInput" type="file" accept="image/*" multiple style="display: none" @change="handleFileSelect">
             </el-form-item>
             <el-form-item label="商品规格">
+                <div style="font-size: 12px; color: #909399; margin-bottom: 10px;">
+                    设置规格后，商品价格将显示规格中的最低价格。如无需规格，可留空。
+                </div>
                 <el-button size="small" @click="addSpec">+ 添加规格</el-button>
                 <el-table v-if="productForm.specs.length" :data="productForm.specs" class="spec-table" border style="margin-top: 10px">
-                    <el-table-column label="规格名称" min-width="120">
-                        <template #default="{ row }"><el-input v-model="row.specName" placeholder="如：颜色"></el-input></template>
-                    </el-table-column>
-                    <el-table-column label="规格值" min-width="120">
-                        <template #default="{ row }"><el-input v-model="row.specValue" placeholder="如：红色"></el-input></template>
+                    <el-table-column label="规格" min-width="160">
+                        <template #default="{ row }"><el-input v-model="row.specName" placeholder="如：红色/L码"></el-input></template>
                     </el-table-column>
                     <el-table-column label="价格" width="120">
                         <template #default="{ row }"><el-input-number v-model="row.price" :min="0" :precision="2" size="small"></el-input-number></template>
                     </el-table-column>
                     <el-table-column label="库存" width="120">
                         <template #default="{ row }"><el-input-number v-model="row.stock" :min="0" size="small"></el-input-number></template>
-                    </el-table-column>
-                    <el-table-column label="排序" width="80">
-                        <template #default="{ row }"><el-input-number v-model="row.sortOrder" :min="0" size="small"></el-input-number></template>
                     </el-table-column>
                     <el-table-column label="操作" width="80">
                         <template #default="{ $index }"><el-button type="danger" size="small" @click="removeSpec($index)">删除</el-button></template>
@@ -357,6 +443,25 @@
         <template #footer>
             <el-button @click="serviceDialogVisible = false">取消</el-button>
             <el-button type="primary" @click="saveService" :loading="saving">保存</el-button>
+        </template>
+    </el-dialog>
+
+    <!-- 品类对话框 -->
+    <el-dialog v-model="categoryDialogVisible" :title="isEditCategory ? '编辑品类' : '添加品类'" width="500px">
+        <el-form :model="categoryForm" label-width="100px">
+            <el-form-item label="品类名称" required>
+                <el-input v-model="categoryForm.name" placeholder="请输入品类名称"></el-input>
+            </el-form-item>
+            <el-form-item label="排序">
+                <el-input-number v-model="categoryForm.sortOrder" :min="0"></el-input-number>
+            </el-form-item>
+            <el-form-item label="状态">
+                <el-switch v-model="categoryForm.status" :active-value="1" :inactive-value="0"></el-switch>
+            </el-form-item>
+        </el-form>
+        <template #footer>
+            <el-button @click="categoryDialogVisible = false">取消</el-button>
+            <el-button type="primary" @click="saveCategory" :loading="saving">保存</el-button>
         </template>
     </el-dialog>
 
@@ -457,15 +562,25 @@ const app = createApp({
         const orderItems = ref([]);
         
         const token = ref(localStorage.getItem('token') || '');
+        
+        // 品类相关
+        const categories = ref([]);
+        const categoryLoading = ref(false);
+        const categoryDialogVisible = ref(false);
+        const isEditCategory = ref(false);
+        const categoryForm = ref({ id: null, parentId: 0, name: '', sortOrder: 0, status: 1 });
+        const categoryOptions = ref([]);
 
         const pageTitle = computed(() => {
             const titles = { 
                 dashboard: '数据概览', 
+                idle: '闲置商品', 
                 mall: '商城商品', 
                 orders: '订单管理', 
                 services: '便民服务', 
                 ads: '广告管理', 
-                users: '用户管理' 
+                users: '用户管理',
+                category: '品类维护'
             };
             return titles[activeMenu.value] || '';
         });
@@ -523,11 +638,13 @@ const app = createApp({
         };
 
         const loadData = () => {
-            if (activeMenu.value === 'mall') loadProducts();
+            if (activeMenu.value === 'idle') loadIdleProducts();
+            else if (activeMenu.value === 'mall') loadMallProducts();
             else if (activeMenu.value === 'orders') loadOrders();
             else if (activeMenu.value === 'services') loadServices();
             else if (activeMenu.value === 'ads') loadAds();
             else if (activeMenu.value === 'users') loadUsers();
+            else if (activeMenu.value === 'category') loadCategories();
             else if (activeMenu.value === 'dashboard') loadStats();
         };
 
@@ -537,32 +654,53 @@ const app = createApp({
                 return;
             }
             try {
-                const [usersRes, productsRes, ordersRes] = await Promise.all([
+                const [usersRes, idleProductsRes, mallProductsRes, ordersRes] = await Promise.all([
                     fetch(`${API_BASE}/auth/admin/users`, { headers: { 'token': token.value } }),
-                    fetch(`${API_BASE}/product/mall/list?pageNum=1&pageSize=1`, { headers: { 'token': token.value } }),
+                    fetch(`${API_BASE}/product/admin/list?pageNum=1&pageSize=1`, { headers: { 'token': token.value } }),
+                    fetch(`${API_BASE}/mall-product/admin/list?pageNum=1&pageSize=1`, { headers: { 'token': token.value } }),
                     fetch(`${API_BASE}/order/admin/list?pageNum=1&pageSize=1`)
                 ]);
                 const users = await usersRes.json();
-                const products = await productsRes.json();
+                const idleProducts = await idleProductsRes.json();
+                const mallProducts = await mallProductsRes.json();
                 const orders = await ordersRes.json();
                 
                 stats.value = {
                     users: users.code === 200 ? users.data.length : 0,
-                    products: products.code === 200 ? products.data.total : 0,
+                    products: (idleProducts.code === 200 ? idleProducts.data.total : 0) + (mallProducts.code === 200 ? mallProducts.data.total : 0),
                     orders: orders.code === 200 ? orders.data.total : 0,
                     revenue: '0'
                 };
             } catch (e) { console.error(e); }
         };
 
-        const loadProducts = async () => {
+        const loadIdleProducts = async () => {
             if (!token.value || token.value === 'undefined') {
                 ElementPlus.ElMessage.warning('请先登录');
                 return;
             }
             loading.value = true;
             try {
-                const res = await fetch(`${API_BASE}/product/admin/list?pageNum=1&pageSize=100`, { 
+                const res = await fetch(`${API_BASE}/product/admin/list?pageNum=1&pageSize=100&type=0`, { 
+                    headers: { 'token': token.value } 
+                });
+                const data = await res.json();
+                if (data.code === 200) products.value = data.data.records || [];
+                else ElementPlus.ElMessage.error(data.message || '加载失败');
+            } catch (e) { 
+                ElementPlus.ElMessage.error('加载失败，请检查是否已登录'); 
+            }
+            loading.value = false;
+        };
+
+        const loadMallProducts = async () => {
+            if (!token.value || token.value === 'undefined') {
+                ElementPlus.ElMessage.warning('请先登录');
+                return;
+            }
+            loading.value = true;
+            try {
+                const res = await fetch(`${API_BASE}/product/admin/list?pageNum=1&pageSize=100&type=1`, { 
                     headers: { 'token': token.value } 
                 });
                 const data = await res.json();
@@ -632,6 +770,107 @@ const app = createApp({
             userLoading.value = false;
         };
 
+        // ==================== 品类管理 ====================
+        const loadCategories = async () => {
+            if (!token.value || token.value === 'undefined') {
+                ElementPlus.ElMessage.warning('请先登录');
+                return;
+            }
+            categoryLoading.value = true;
+            try {
+                const res = await fetch(`${API_BASE}/category/all`, { 
+                    headers: { 'token': token.value } 
+                });
+                const data = await res.json();
+                if (data.code === 200) {
+                    categories.value = data.data || [];
+                    // 构建级联选择器选项
+                    buildCategoryOptions();
+                }
+            } catch (e) { ElementPlus.ElMessage.error('加载失败'); }
+            categoryLoading.value = false;
+        };
+
+        const buildCategoryOptions = () => {
+            // 扁平化为级联选择器需要的格式
+            const options = [];
+            for (const cat of categories.value) {
+                const option = { id: cat.id, name: cat.name, children: [] };
+                if (cat.children && cat.children.length > 0) {
+                    for (const child of cat.children) {
+                        option.children.push({ id: child.id, name: child.name });
+                    }
+                }
+                options.push(option);
+            }
+            categoryOptions.value = options;
+        };
+
+        const showCategoryDialog = (category = null) => {
+            isEditCategory.value = !!(category && category.id);
+            if (category && category.id) {
+                categoryForm.value = { ...category };
+            } else {
+                categoryForm.value = { id: null, parentId: 0, name: '', sortOrder: 0, status: 1 };
+            }
+            categoryDialogVisible.value = true;
+        };
+
+        const addChildCategory = (parent) => {
+            isEditCategory.value = false;
+            categoryForm.value = { id: null, parentId: parent.id, name: '', sortOrder: 0, status: 1 };
+            categoryDialogVisible.value = true;
+        };
+
+        const saveCategory = async () => {
+            if (!categoryForm.value.name) {
+                ElementPlus.ElMessage.error('请输入品类名称');
+                return;
+            }
+            saving.value = true;
+            try {
+                const url = isEditCategory.value ? `${API_BASE}/category/update` : `${API_BASE}/category/add`;
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { token: token.value, 'Content-Type': 'application/json' },
+                    body: JSON.stringify(categoryForm.value)
+                });
+                const data = await res.json();
+                if (data.code === 200) {
+                    ElementPlus.ElMessage.success('保存成功');
+                    categoryDialogVisible.value = false;
+                    loadCategories();
+                } else {
+                    ElementPlus.ElMessage.error(data.message || '保存失败');
+                }
+            } catch (e) { ElementPlus.ElMessage.error('保存失败'); }
+            saving.value = false;
+        };
+
+        const toggleCategoryStatus = async (row) => {
+            try {
+                await fetch(`${API_BASE}/category/toggle-status/${row.id}`, {
+                    method: 'POST',
+                    headers: { token: token.value }
+                });
+                ElementPlus.ElMessage.success('操作成功');
+                loadCategories();
+            } catch (e) { ElementPlus.ElMessage.error('操作失败'); }
+        };
+
+        const deleteCategory = async (row) => {
+            ElementPlus.ElMessageBox.confirm('确定删除该品类及其子类？', '提示', { type: 'warning' }).then(async () => {
+                try {
+                    await fetch(`${API_BASE}/category/delete/${row.id}`, { 
+                        method: 'POST', 
+                        headers: { token: token.value } 
+                    });
+                    ElementPlus.ElMessage.success('删除成功');
+                    loadCategories();
+                } catch (e) { ElementPlus.ElMessage.error('删除失败'); }
+            });
+        };
+
         const showProductDialog = (product = null) => {
             isEdit.value = !!(product && product.id);
             if (product && product.id) {
@@ -687,22 +926,42 @@ const app = createApp({
         const removeSpec = (idx) => productForm.value.specs.splice(idx, 1);
 
         const saveProduct = async () => {
-            if (!productForm.value.name || productForm.value.images.length === 0) {
-                ElementPlus.ElMessage.error('请填写商品名称并上传图片');
+            if (!productForm.value.name) {
+                ElementPlus.ElMessage.error('请填写商品名称');
+                return;
+            }
+            if (!productForm.value.categoryId) {
+                ElementPlus.ElMessage.error('请选择商品分类');
+                return;
+            }
+            if (productForm.value.images.length === 0) {
+                ElementPlus.ElMessage.error('请上传商品图片');
+                return;
+            }
+            if (productForm.value.stock === undefined || productForm.value.stock === null) {
+                ElementPlus.ElMessage.error('请填写库存');
                 return;
             }
             saving.value = true;
             try {
+                // 级联选择器返回数组，取最后一个值作为categoryId
+                const categoryId = Array.isArray(productForm.value.categoryId) 
+                    ? productForm.value.categoryId[productForm.value.categoryId.length - 1] 
+                    : productForm.value.categoryId;
                 const productData = {
                     name: productForm.value.name,
                     description: productForm.value.description,
                     price: productForm.value.price || 0,
+                    stock: productForm.value.stock || 0,
                     images: productForm.value.images.join(','),
-                    type: 1,
-                    status: productForm.value.status || 1
+                    categoryId: categoryId,
+                    status: productForm.value.status || 1,
+                    specList: productForm.value.specs || []
                 };
 
                 let productId = productForm.value.id;
+
+                // 闲置商品不走添加/更新接口（只能管理员下架/删除）
                 if (isEdit.value) {
                     productData.id = productId;
                     await fetch(`${API_BASE}/product/admin/update`, { 
@@ -721,24 +980,15 @@ const app = createApp({
                     else throw new Error(data.message);
                 }
 
-                // 保存规格
-                for (const spec of productForm.value.specs) {
-                    spec.productId = productId;
-                    await fetch(`${API_BASE}/product/spec/add`, { 
-                        method: 'POST', 
-                        headers: { token: token.value, 'Content-Type': 'application/json' }, 
-                        body: JSON.stringify(spec) 
-                    });
-                }
-
                 ElementPlus.ElMessage.success('保存成功');
                 productDialogVisible.value = false;
-                loadProducts();
+                loadMallProducts();
             } catch (e) { ElementPlus.ElMessage.error('保存失败: ' + e.message); }
             saving.value = false;
         };
 
-        const toggleProductStatus = async (row) => {
+        // 闲置商品操作
+        const toggleIdleProductStatus = async (row) => {
             try {
                 await fetch(`${API_BASE}/product/admin/toggle-status`, {
                     method: 'POST',
@@ -746,11 +996,11 @@ const app = createApp({
                     body: JSON.stringify({ id: row.id, status: row.status === 1 ? 0 : 1 })
                 });
                 ElementPlus.ElMessage.success('操作成功');
-                loadProducts();
+                loadIdleProducts();
             } catch (e) { ElementPlus.ElMessage.error('操作失败'); }
         };
 
-        const deleteProduct = async (row) => {
+        const deleteIdleProduct = async (row) => {
             ElementPlus.ElMessageBox.confirm('确定删除？', '提示', { type: 'warning' }).then(async () => {
                 try {
                     await fetch(`${API_BASE}/product/admin/delete/${row.id}`, { 
@@ -758,9 +1008,94 @@ const app = createApp({
                         headers: { token: token.value } 
                     });
                     ElementPlus.ElMessage.success('删除成功');
-                    loadProducts();
+                    loadIdleProducts();
                 } catch (e) { ElementPlus.ElMessage.error('删除失败'); }
             });
+        };
+
+        // 商城商品操作
+        const showMallProductDialog = (product = null) => {
+            isEdit.value = !!(product && product.id);
+            if (product && product.id) {
+                productForm.value = { 
+                    ...product, 
+                    images: product.images ? product.images.split(',') : [], 
+                    specs: [] 
+                };
+                // 加载规格
+                loadSpecs(product.id);
+            } else {
+                productForm.value = { id: null, name: '', description: '', price: 0, stock: 0, categoryId: null, images: [], specs: [] };
+            }
+            // 确保品类选项已加载
+            if (categoryOptions.value.length === 0) {
+                loadCategoriesForProduct();
+            }
+            productDialogVisible.value = true;
+        };
+        
+        const loadCategoriesForProduct = async () => {
+            try {
+                const res = await fetch(`${API_BASE}/category/tree`);
+                const data = await res.json();
+                if (data.code === 200) {
+                    const options = [];
+                    for (const cat of data.data) {
+                        const option = { id: cat.id, name: cat.name, children: [] };
+                        if (cat.children && cat.children.length > 0) {
+                            for (const child of cat.children) {
+                                option.children.push({ id: child.id, name: child.name });
+                            }
+                        }
+                        options.push(option);
+                    }
+                    categoryOptions.value = options;
+                }
+            } catch (e) { console.error(e); }
+        };
+
+        const editMallProduct = (row) => showMallProductDialog(row);
+
+        const toggleMallProductStatus = async (row) => {
+            try {
+                await fetch(`${API_BASE}/product/admin/toggle-status`, {
+                    method: 'POST',
+                    headers: { token: token.value, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: row.id, status: row.status === 1 ? 0 : 1 })
+                });
+                ElementPlus.ElMessage.success('操作成功');
+                loadMallProducts();
+            } catch (e) { ElementPlus.ElMessage.error('操作失败'); }
+        };
+
+        const deleteMallProduct = async (row) => {
+            ElementPlus.ElMessageBox.confirm('确定删除？', '提示', { type: 'warning' }).then(async () => {
+                try {
+                    await fetch(`${API_BASE}/product/admin/delete/${row.id}`, { 
+                        method: 'POST', 
+                        headers: { token: token.value } 
+                    });
+                    ElementPlus.ElMessage.success('删除成功');
+                    loadMallProducts();
+                } catch (e) { ElementPlus.ElMessage.error('删除失败'); }
+            });
+        };
+
+        const toggleProductStatus = async (row) => {
+            // 根据当前激活的菜单决定调用哪个接口
+            if (activeMenu.value === 'idle') {
+                await toggleIdleProductStatus(row);
+            } else if (activeMenu.value === 'mall') {
+                await toggleMallProductStatus(row);
+            }
+        };
+
+        const deleteProduct = async (row) => {
+            if (activeMenu.value === 'idle') {
+                await deleteIdleProduct(row);
+            } else if (activeMenu.value === 'mall') {
+                await deleteMallProduct(row);
+            }
         };
 
         const showServiceDialog = () => {
@@ -929,19 +1264,23 @@ const app = createApp({
 
         return {
             API_BASE, token, isLoggedIn, loginForm, loginLoading, adminInfo, activeMenu, loading, saving,
-            orderLoading, serviceLoading, adLoading, userLoading, stats, products, orders, services, ads, users,
+            orderLoading, serviceLoading, adLoading, userLoading, categoryLoading, stats, products, orders, services, ads, users, categories,
             productDialogVisible, isEdit, productForm, fileInput,
             serviceDialogVisible, serviceForm, serviceFileInput,
             adDialogVisible, adForm, adFileInput,
+            categoryDialogVisible, isEditCategory, categoryForm, categoryOptions,
             orderDetailVisible, currentOrder, orderItems, pageTitle,
             getImageUrl, getStatusType, getStatusText,
             handleLogin, handleLogout, handleMenuSelect, loadData,
-            loadProducts, loadOrders, loadServices, loadAds, loadUsers, loadStats,
+            loadIdleProducts, loadMallProducts, loadOrders, loadServices, loadAds, loadUsers, loadStats, loadCategories,
             showProductDialog, editProduct, triggerUpload, handleFileSelect, removeImage, addSpec, removeSpec, saveProduct,
             toggleProductStatus, deleteProduct,
+            showMallProductDialog, editMallProduct, toggleMallProductStatus, deleteMallProduct,
+            toggleIdleProductStatus, deleteIdleProduct,
             showServiceDialog, handleServiceFileSelect, saveService, toggleServiceStatus,
             showAdDialog, handleAdFileSelect, saveAd, toggleAdStatus,
             toggleUserStatus,
+            showCategoryDialog, addChildCategory, saveCategory, toggleCategoryStatus, deleteCategory,
             viewOrderDetail, confirmDelivery
         };
     }

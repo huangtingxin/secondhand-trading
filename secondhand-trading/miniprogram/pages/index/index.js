@@ -6,7 +6,7 @@ Page({
     products: [],
     services: [],
     pageNum: 1,
-    pageSize: 20,
+    pageSize: 10,
     hasMore: true,
     keyword: '',
     advertisements: [],
@@ -19,8 +19,19 @@ Page({
     this.loadCurrentModuleData();
   },
 
+  onShow() {
+    // 每次页面显示时刷新当前模块数据（发布商品返回后）
+    this.setData({
+      pageNum: 1,
+      products: [],
+      services: [],
+      hasMore: true
+    });
+    this.loadCurrentModuleData();
+  },
+
   onReachBottom() {
-    if (this.data.hasMore && (this.data.currentModule === 'secondhand' || this.data.currentModule === 'mall')) {
+    if (this.data.hasMore && this.data.currentModule === 'secondhand') {
       this.loadMore();
     }
   },
@@ -43,8 +54,6 @@ Page({
     
     if (module === 'secondhand') {
       this.loadProducts();
-    } else if (module === 'mall') {
-      this.loadMallProducts();
     } else if (module === 'service') {
       this.loadServices();
     } else if (module === 'affairs') {
@@ -72,52 +81,11 @@ Page({
         if (res.data.code === 200) {
           const { records, current, pages } = res.data.data;
           
-          // 处理图片路径 - 使用后端返回的 imageUrl 字段
+          // 处理图片路径 - 后端返回的是单个路径字符串
           const processedRecords = records.map(product => {
             let imageUrl = '';
-            if (product.imageUrl) {
-              imageUrl = product.imageUrl.startsWith('http') ? product.imageUrl : `${this.data.baseUrl}${product.imageUrl}`;
-            }
-            return { ...product, imageUrl };
-          });
-          
-          this.setData({
-            products: this.data.pageNum === 1 ? processedRecords : [...this.data.products, ...processedRecords],
-            hasMore: current < pages
-          });
-        }
-      },
-      fail: () => {
-        wx.hideLoading();
-        wx.showToast({
-          title: '加载失败',
-          icon: 'none'
-        });
-      }
-    });
-  },
-
-  loadMallProducts() {
-    wx.showLoading({
-      title: '加载中...'
-    });
-
-    wx.request({
-      url: `${app.globalData.baseUrl}/api/product/mall/list?pageNum=${this.data.pageNum}&pageSize=${this.data.pageSize}`,
-      header: {
-        token: app.globalData.token
-      },
-      success: (res) => {
-        wx.hideLoading();
-        
-        if (res.data.code === 200) {
-          const { records, current, pages } = res.data.data;
-          
-          // 处理图片路径 - 使用后端返回的 imageUrl 字段
-          const processedRecords = records.map(product => {
-            let imageUrl = '';
-            if (product.imageUrl) {
-              imageUrl = product.imageUrl.startsWith('http') ? product.imageUrl : `${this.data.baseUrl}${product.imageUrl}`;
+            if (product.images) {
+              imageUrl = `${this.data.baseUrl}${product.images}`;
             }
             return { ...product, imageUrl };
           });
@@ -176,7 +144,6 @@ Page({
     const module = e.currentTarget.dataset.module;
     const moduleNames = {
       'secondhand': '闲置二手',
-      'mall': '商城',
       'service': '便民服务',
       'affairs': '办事通'
     };
@@ -190,6 +157,13 @@ Page({
       hasMore: true
     });
     this.loadCurrentModuleData();
+  },
+
+  // 跳转到便民服务列表页
+  goToService() {
+    wx.navigateTo({
+      url: '/pages/service/list'
+    });
   },
 
   goToDetail(e) {
@@ -225,24 +199,12 @@ Page({
     });
   },
 
-  // 获取图片URL（备用方法，现在后端已返回 imageUrl）
+  // 获取图片URL
   getImageUrl(images) {
     if (!images) {
-      return '';
+      return '/images/default-product.png';
     }
-    // 尝试解析JSON数组
-    try {
-      const parsed = JSON.parse(images);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed[0].startsWith('http') ? parsed[0] : `${this.data.baseUrl}${parsed[0]}`;
-      }
-    } catch (e) {
-      // 逗号分隔的字符串
-      const parts = images.split(',');
-      if (parts.length > 0 && parts[0]) {
-        return parts[0].trim().startsWith('http') ? parts[0].trim() : `${this.data.baseUrl}${parts[0].trim()}`;
-      }
-    }
-    return '';
+    // 后端返回的是单个路径字符串，直接拼接
+    return `${this.data.baseUrl}${images}`;
   }
 });

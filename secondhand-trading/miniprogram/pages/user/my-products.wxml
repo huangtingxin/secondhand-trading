@@ -1,0 +1,32 @@
+<view class="container">
+  <!-- 商品列表 -->
+  <view class="product-list" wx:if="{{products.length > 0}}">
+    <view class="product-item" wx:for="{{products}}" wx:key="id">
+      <image class="product-image" src="{{item.imageUrl || getImageUrl(item.images)}}" mode="aspectFill" bindtap="goToDetail" data-id="{{item.id}}"></image>
+      <view class="product-info">
+        <view class="product-name" bindtap="goToDetail" data-id="{{item.id}}">{{item.name}}</view>
+        <view class="product-price">¥{{item.price}}</view>
+        <view class="product-meta">
+          <text class="status {{item.status === 1 ? 'status-active' : 'status-off'}}">{{item.status === 1 ? '已上架' : '已下架'}}</text>
+          <text class="view-count">浏览 {{item.viewCount}}</text>
+          <text class="want-count">想要 {{item.wantCount}}</text>
+        </view>
+        <view class="action-btns" wx:if="{{item.status === 0}}">
+          <button class="action-btn edit-btn" bindtap="goToEdit" data-id="{{item.id}}">编辑并重新发布</button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{products.length === 0 && !loading}}">
+    <text class="empty-icon">📦</text>
+    <text class="empty-text">您还没有发布任何商品</text>
+    <button class="publish-btn" bindtap="goToPublish">去发布</button>
+  </view>
+
+  <!-- 加载中 -->
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+</view>

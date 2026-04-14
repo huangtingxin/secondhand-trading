@@ -1,53 +1,31 @@
+<!-- 聊天页面 -->
 <view class="chat-container">
-  <!-- 商品信息卡片 -->
-  <view class="product-card" wx:if="{{productId}}">
-    <text class="product-tip">正在与卖家沟通</text>
-  </view>
-
   <!-- 消息列表 -->
-  <scroll-view class="message-list" scroll-y scroll-into-view="{{scrollToView}}" scroll-with-animation enhanced="{{true}}">
-    <view class="message-wrapper" wx:for="{{messages}}" wx:key="id">
-      <!-- 对方消息 -->
-      <view class="message-item other" id="msg{{item.id}}" wx:if="{{item.senderId != currentUserId}}">
-        <view class="avatar other-avatar">卖</view>
-        <view class="message-bubble other-bubble">
-          <image wx:if="{{item.messageType == 2}}" 
-                 src="{{item.content}}" 
-                 mode="widthFix" 
-                 class="msg-image" 
+  <scroll-view class="message-list" scroll-y scroll-into-view="{{scrollToView}}" scroll-top="{{scrollTop}}">
+    <block wx:for="{{messages}}" wx:key="id">
+      <!-- 消息项 -->
+      <view class="message-item {{item.senderId !== currentUserId ? 'other' : 'mine'}}" id="msg{{item.id}}">
+        <image class="avatar" src="{{baseUrl}}{{item.senderAvatar || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+        <view class="message-content">
+          <!-- 发送者昵称 -->
+          <view class="sender-name">{{item.senderNickname || '用户'}}</view>
+          <!-- 文本消息 -->
+          <view class="bubble" wx:if="{{item.messageType === 1}}">{{item.content}}</view>
+          <!-- 图片消息 -->
+          <image class="bubble-image" wx:if="{{item.messageType === 2}}" 
+                 src="{{baseUrl}}{{item.content}}" 
+                 mode="aspectFill" 
                  bindtap="previewImage" 
-                 data-url="{{item.content}}"
-                 binderror="onImageError"></image>
-          <text class="msg-text" wx:else>{{item.content}}</text>
+                 data-url="{{baseUrl}}{{item.content}}"></image>
         </view>
       </view>
-      
-      <!-- 我的消息 -->
-      <view class="message-item mine" id="msg{{item.id}}" wx:else>
-        <view class="message-bubble my-bubble">
-          <image wx:if="{{item.messageType == 2}}" 
-                 src="{{item.content}}" 
-                 mode="widthFix" 
-                 class="msg-image" 
-                 bindtap="previewImage" 
-                 data-url="{{item.content}}"
-                 binderror="onImageError"></image>
-          <text class="msg-text" wx:else>{{item.content}}</text>
-        </view>
-        <view class="avatar my-avatar">我</view>
-      </view>
-    </view>
-    
-    <!-- 空消息提示 -->
-    <view class="empty-chat" wx:if="{{messages.length === 0}}">
-      <text>暂无消息，开始聊天吧~</text>
-    </view>
+    </block>
   </scroll-view>
 
   <!-- 底部输入栏 -->
   <view class="input-bar">
     <view class="image-btn" bindtap="chooseImage">📷</view>
-    <input class="message-input" value="{{inputValue}}" placeholder="输入消息..." bindinput="onInput" confirm-type="send" bindconfirm="sendMessage" />
+    <input class="message-input" value="{{inputValue}}" bindinput="onInput" confirm-type="send" bindconfirm="sendMessage" placeholder="输入消息..." />
     <view class="send-btn" bindtap="sendMessage">发送</view>
   </view>
 </view>

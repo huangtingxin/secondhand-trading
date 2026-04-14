@@ -1,7 +1,7 @@
 App({
   globalData: {
     // 模拟器和真机都使用局域网IP
-    baseUrl: 'http://10.232.217.132:8081',
+    baseUrl: 'http://192.168.2.66:8081',
     token: '',
     userInfo: null
   },

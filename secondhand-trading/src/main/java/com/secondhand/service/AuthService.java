@@ -112,6 +112,7 @@ public class AuthService {
         if (user == null) {
             // 自动注册新用户
             user = new User();
+            user.setOpenid(null);  // 短信登录无openid，设置为null
             user.setPhone(phone);
             user.setNickname("用户" + phone.substring(Math.max(0, phone.length() - 4)));
             user.setStatus(1);
@@ -119,15 +120,10 @@ public class AuthService {
             userMapper.insert(user);
         }
 
-        // 检查用户状态
-        if (user.getStatus() == 0) {
-            throw new RuntimeException("账号已被禁用");
-        }
-
         // 生成token
         String token = jwtUtil.generateToken(user.getId());
 
-        // 返回结果
+        // 返回结果（包含状态，前端可据此判断是否可发布）
         Map<String, Object> result = new HashMap<>();
         result.put("token", token);
         result.put("userId", user.getId());
@@ -135,6 +131,7 @@ public class AuthService {
         result.put("nickname", user.getNickname());
         result.put("avatar", user.getAvatar());
         result.put("role", user.getRole());
+        result.put("status", user.getStatus());  // 返回用户状态
 
         return result;
     }
@@ -162,6 +159,7 @@ public class AuthService {
         if (user == null) {
             // 自动注册新用户
             user = new User();
+            user.setOpenid(null);  // 短信登录无openid，设置为null
             user.setPhone(phone);
             user.setNickname("用户" + phone.substring(Math.max(0, phone.length() - 4)));
             user.setStatus(1);
@@ -169,15 +167,10 @@ public class AuthService {
             userMapper.insert(user);
         }
 
-        // 检查用户状态
-        if (user.getStatus() == 0) {
-            throw new RuntimeException("账号已被禁用");
-        }
-
         // 生成token
         String token = jwtUtil.generateToken(user.getId());
 
-        // 返回结果
+        // 返回结果（包含状态，前端可据此判断是否可发布）
         Map<String, Object> result = new HashMap<>();
         result.put("token", token);
         result.put("userId", user.getId());
@@ -185,6 +178,7 @@ public class AuthService {
         result.put("nickname", user.getNickname());
         result.put("avatar", user.getAvatar());
         result.put("role", user.getRole());
+        result.put("status", user.getStatus());  // 返回用户状态
 
         return result;
     }

@@ -130,6 +130,7 @@ public class OrderService {
             orderItem.setProductId(product.getId());
             orderItem.setProductName(product.getName());
             orderItem.setProductImage(product.getImages() != null ? product.getImages().split(",")[0] : "");
+            orderItem.setProductType(product.getType());
             orderItem.setSpecId(cart.getSpecId());
             orderItem.setSpecInfo(spec != null ? spec.getSpecName() + ":" + spec.getSpecValue() : "");
             orderItem.setPrice(price);

@@ -3,8 +3,10 @@ package com.secondhand.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.secondhand.entity.ChatMessage;
 import com.secondhand.entity.ChatSession;
+import com.secondhand.entity.User;
 import com.secondhand.mapper.ChatMessageMapper;
 import com.secondhand.mapper.ChatSessionMapper;
+import com.secondhand.mapper.UserMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
@@ -18,6 +20,9 @@ public class ChatService {
 
     @Autowired
     private ChatMessageMapper chatMessageMapper;
+
+    @Autowired
+    private UserMapper userMapper;
 
     public Long createOrGetSession(Long buyerId, Long sellerId, Long productId) {
         // 查找是否已存在会话
@@ -81,6 +86,16 @@ public class ChatService {
         List<ChatMessage> messages = chatMessageMapper.selectList(wrapper);
         // 反转列表，使最早的消息在前面
         java.util.Collections.reverse(messages);
+        
+        // 查询每个发送者的用户信息
+        for (ChatMessage message : messages) {
+            User sender = userMapper.selectById(message.getSenderId());
+            if (sender != null) {
+                message.setSenderNickname(sender.getNickname());
+                message.setSenderAvatar(sender.getAvatar());
+            }
+        }
+        
         return messages;
     }
 

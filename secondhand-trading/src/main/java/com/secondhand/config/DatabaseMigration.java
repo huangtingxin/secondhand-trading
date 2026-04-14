@@ -26,6 +26,7 @@ public class DatabaseMigration implements CommandLineRunner {
     public void run(String... args) {
         log.info("开始执行数据库迁移...");
         try {
+            modifyOpenidFieldToNullable();
             addProductTypeField();
             addUserRoleField();
             addServiceCategoryField();
@@ -33,6 +34,37 @@ public class DatabaseMigration implements CommandLineRunner {
             log.info("数据库迁移完成");
         } catch (Exception e) {
             log.error("数据库迁移失败", e);
+        }
+    }
+
+    /**
+     * 修改user表的openid字段为可空
+     */
+    private void modifyOpenidFieldToNullable() {
+        try (Connection conn = dataSource.getConnection()) {
+            DatabaseMetaData metaData = conn.getMetaData();
+            
+            // 检查openid字段是否允许NULL
+            boolean isOpenidNullable = false;
+            try (ResultSet rs = metaData.getColumns(null, null, "user", "openid")) {
+                if (rs.next()) {
+                    String isNullable = rs.getString("IS_NULLABLE");
+                    isOpenidNullable = "YES".equalsIgnoreCase(isNullable);
+                }
+            }
+
+            if (!isOpenidNullable) {
+                log.info("修改user.openid字段为可空...");
+                try (Statement stmt = conn.createStatement()) {
+                    // 直接修改字段为可空（MySQL会自动处理已有数据）
+                    stmt.execute("ALTER TABLE `user` MODIFY COLUMN `openid` VARCHAR(128) DEFAULT NULL COMMENT '微信openid'");
+                    log.info("user.openid字段修改成功");
+                }
+            } else {
+                log.info("user.openid字段已为可空，跳过");
+            }
+        } catch (Exception e) {
+            log.error("修改user.openid字段失败", e);
         }
     }
 

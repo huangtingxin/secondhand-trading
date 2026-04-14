@@ -30,6 +30,14 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // 配置静态资源映射，让 /uploads/** 路径能访问到上传的文件
+        String resourcePath = "file:" + uploadPath;
+        registry.addResourceHandler("/uploads/**")
+                .addResourceLocations(resourcePath);
+    }
+
+    @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns("/api/**")
@@ -38,12 +46,5 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns("/api/announcement/**", "/api/advertisement/**", "/api/service/**")
                 .excludePathPatterns("/*.html", "/**/*.html")
                 .excludePathPatterns("/static/**", "/css/**", "/js/**", "/images/**", "/uploads/**");
-    }
-
-    @Override
-    public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        // 添加静态资源映射 - 上传的文件
-        registry.addResourceHandler("/uploads/**")
-                .addResourceLocations("file:" + uploadPath);
     }
 }

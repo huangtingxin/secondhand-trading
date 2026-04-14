@@ -198,18 +198,3 @@
   color: #999;
   font-size: 28rpx;
 }
-
-.publish-btn {
-  position: fixed;
-  right: 40rpx;
-  bottom: 140rpx;
-  width: 100rpx;
-  height: 100rpx;
-  line-height: 100rpx;
-  text-align: center;
-  background-color: #07c160;
-  color: white;
-  border-radius: 50%;
-  font-size: 60rpx;
-  box-shadow: 0 4rpx 12rpx rgba(7, 193, 96, 0.3);
-}

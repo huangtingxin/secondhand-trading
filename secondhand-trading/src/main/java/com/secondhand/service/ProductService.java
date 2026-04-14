@@ -3,9 +3,12 @@ package com.secondhand.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.secondhand.entity.Product;
+import com.secondhand.entity.ProductSpec;
 import com.secondhand.mapper.ProductMapper;
+import com.secondhand.mapper.ProductSpecMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 
@@ -14,6 +17,9 @@ public class ProductService {
 
     @Autowired
     private ProductMapper productMapper;
+
+    @Autowired
+    private ProductSpecMapper productSpecMapper;
 
     public void publishProduct(Product product) {
         product.setStatus(1);
@@ -36,7 +42,7 @@ public class ProductService {
         }
     }
 
-    public Page<Product> getProductList(Integer pageNum, Integer pageSize, Integer status) {
+    public Page<Product> getProductList(Integer pageNum, Integer pageSize, Integer status, Integer type) {
         Page<Product> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
         
@@ -46,21 +52,16 @@ public class ProductService {
             wrapper.eq(Product::getStatus, 1); // 默认只查询上架商品
         }
         
-        // 只查询闲置二手商品(type=0)
-        wrapper.eq(Product::getType, 0);
+        // 按类型筛选，type=0闲置商品，type=1商城商品
+        if (type != null) {
+            wrapper.eq(Product::getType, type);
+        }
         
         // 置顶的排在前面，然后按创建时间倒序
         wrapper.orderByDesc(Product::getIsTop)
                .orderByDesc(Product::getCreateTime);
         
-        Page<Product> result = productMapper.selectPage(page, wrapper);
-        
-        // 处理图片URL
-        result.getRecords().forEach(product -> {
-            product.setImageUrl(extractFirstImage(product.getImages()));
-        });
-        
-        return result;
+        return productMapper.selectPage(page, wrapper);
     }
 
     /**
@@ -73,14 +74,7 @@ public class ProductService {
                .eq(Product::getStatus, 1); // 已上架
         wrapper.orderByDesc(Product::getIsTop)
                .orderByDesc(Product::getCreateTime);
-        Page<Product> result = productMapper.selectPage(page, wrapper);
-        
-        // 处理图片URL
-        result.getRecords().forEach(product -> {
-            product.setImageUrl(extractFirstImage(product.getImages()));
-        });
-        
-        return result;
+        return productMapper.selectPage(page, wrapper);
     }
 
     public Product getProductDetail(Long productId) {
@@ -89,8 +83,6 @@ public class ProductService {
             // 增加浏览量
             product.setViewCount(product.getViewCount() + 1);
             productMapper.updateById(product);
-            // 处理图片URL
-            product.setImageUrl(extractFirstImage(product.getImages()));
         }
         return product;
     }
@@ -121,14 +113,7 @@ public class ProductService {
         wrapper.orderByDesc(Product::getIsTop)
                .orderByDesc(Product::getCreateTime);
         
-        Page<Product> result = productMapper.selectPage(page, wrapper);
-        
-        // 处理图片URL
-        result.getRecords().forEach(product -> {
-            product.setImageUrl(extractFirstImage(product.getImages()));
-        });
-        
-        return result;
+        return productMapper.selectPage(page, wrapper);
     }
 
     public void adminOfflineProduct(Long productId) {
@@ -147,46 +132,48 @@ public class ProductService {
         }
     }
 
-    public Page<Product> adminGetProducts(Integer pageNum, Integer pageSize) {
+    public Page<Product> adminGetProducts(Integer pageNum, Integer pageSize, Integer type) {
         Page<Product> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
+        
+        // 按类型筛选，type=0闲置商品，type=1商城商品
+        if (type != null) {
+            wrapper.eq(Product::getType, type);
+        }
+        
         wrapper.orderByDesc(Product::getCreateTime);
         Page<Product> result = productMapper.selectPage(page, wrapper);
         
-        // 处理图片URL
-        result.getRecords().forEach(product -> {
-            product.setImageUrl(extractFirstImage(product.getImages()));
-        });
+        // 查询每个商品的规格信息
+        for (Product product : result.getRecords()) {
+            fillSpecInfo(product);
+        }
         
         return result;
     }
-
+    
     /**
-     * 提取第一张图片URL
+     * 填充商品规格信息
      */
-    private String extractFirstImage(String images) {
-        if (images == null || images.isEmpty()) {
-            return "";
-        }
+    private void fillSpecInfo(Product product) {
+        LambdaQueryWrapper<ProductSpec> specWrapper = new LambdaQueryWrapper<>();
+        specWrapper.eq(ProductSpec::getProductId, product.getId())
+                   .orderByAsc(ProductSpec::getSortOrder);
+        List<ProductSpec> specs = productSpecMapper.selectList(specWrapper);
         
-        try {
-            // 尝试解析JSON数组
-            if (images.startsWith("[")) {
-                com.alibaba.fastjson2.JSONArray array = com.alibaba.fastjson2.JSON.parseArray(images);
-                if (array != null && !array.isEmpty()) {
-                    String firstImage = array.getString(0);
-                    return firstImage != null ? firstImage : "";
-                }
-            }
-            // 逗号分隔的字符串
-            else if (images.contains(",")) {
-                String[] parts = images.split(",");
-                return parts[0].trim();
-            }
-            // 单张图片路径
-            return images;
-        } catch (Exception e) {
-            return "";
+        if (specs != null && !specs.isEmpty()) {
+            product.setHasSpecs(true);
+            product.setSpecList(specs);
+            // 计算最低规格价格
+            BigDecimal minPrice = specs.stream()
+                    .map(ProductSpec::getPrice)
+                    .min(BigDecimal::compareTo)
+                    .orElse(product.getPrice());
+            product.setMinSpecPrice(minPrice);
+        } else {
+            product.setHasSpecs(false);
+            product.setSpecList(null);
+            product.setMinSpecPrice(null);
         }
     }
 }

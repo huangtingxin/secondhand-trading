@@ -1,6 +1,8 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/mall/list",
+    "pages/mall/detail",
     "pages/product/list",
     "pages/product/detail",
     "pages/product/publish",
@@ -9,6 +11,7 @@
     "pages/chat/sessions",
     "pages/user/user",
     "pages/user/collections",
+    "pages/user/my-products",
     "pages/login/login"
   ],
   "window": {
@@ -26,8 +29,12 @@
         "text": "首页"
       },
       {
-        "pagePath": "pages/chat/sessions",
-        "text": "消息"
+        "pagePath": "pages/mall/list",
+        "text": "商城"
+      },
+      {
+        "pagePath": "pages/product/publish",
+        "text": "发布"
       },
       {
         "pagePath": "pages/user/user",

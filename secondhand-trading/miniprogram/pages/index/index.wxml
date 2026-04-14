@@ -12,12 +12,8 @@
       <view class="module-icon secondhand-icon">📦</view>
       <text>闲置二手</text>
     </view>
-    <view class="module-item" bindtap="goToModule" data-module="mall">
-      <view class="module-icon mall-icon">🛍️</view>
-      <text>商城</text>
-    </view>
-    <view class="module-item" bindtap="goToModule" data-module="service">
-      <view class="module-icon service-icon">️</view>
+    <view class="module-item" bindtap="goToService">
+      <view class="module-icon service-icon">🔧</view>
       <text>便民服务</text>
     </view>
     <view class="module-item" bindtap="goToModule" data-module="affairs">
@@ -68,10 +64,5 @@
   </view>
   <view class="no-more" wx:if="{{!hasMore && (products.length > 0 || services.length > 0)}}">
     <text>没有更多了</text>
-  </view>
-
-  <!-- 发布按钮（仅闲置二手显示） -->
-  <view class="publish-btn" bindtap="goToPublish" wx:if="{{currentModule === 'secondhand'}}">
-    <text>+</text>
   </view>
 </view>

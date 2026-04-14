@@ -11,11 +11,24 @@ Page({
   },
 
   onLoad(options) {
+    // 同步最新 token
+    const token = wx.getStorageSync('token');
+    if (token) {
+      app.globalData.token = token;
+    }
     this.setData({
       productId: options.id
     });
     this.loadProductDetail();
     this.checkCollection();
+  },
+
+  onShow() {
+    // 每次显示页面时刷新数据（编辑返回后）
+    if (this.data.productId) {
+      this.loadProductDetail();
+      this.checkCollection();
+    }
   },
 
   loadProductDetail() {

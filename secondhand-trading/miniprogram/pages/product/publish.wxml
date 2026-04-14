@@ -1,13 +1,18 @@
 <view class="container">
+  <!-- 自定义导航栏 -->
+  <view class="nav-bar">
+    <text class="nav-title">发布商品</text>
+  </view>
+
   <view class="form">
     <view class="form-item">
       <text class="label">商品图片（最多9张）</text>
       <view class="image-list">
-        <view class="image-item" wx:for="{{localImages}}" wx:key="index">
-          <image src="{{item}}" mode="aspectFill"></image>
+        <view class="image-item" wx:for="{{images}}" wx:key="index">
+          <image src="{{baseUrl}}{{item}}" mode="aspectFill"></image>
           <view class="delete-btn" bindtap="deleteImage" data-index="{{index}}">×</view>
         </view>
-        <view class="upload-btn" bindtap="chooseImage" wx:if="{{localImages.length < 9}}">
+        <view class="upload-btn" bindtap="chooseImage" wx:if="{{images.length < 9}}">
           <text>+</text>
         </view>
       </view>

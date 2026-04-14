@@ -69,8 +69,8 @@ Page({
 
     let url = '';
     if (this.data.keyword) {
-      // 搜索模式
-      url = `${this.data.baseUrl}/api/product/search?keyword=${encodeURIComponent(this.data.keyword)}&pageNum=${this.data.pageNum}&pageSize=${this.data.pageSize}&type=${this.data.type}`;
+      // 搜索模式 - 闲置商品搜索
+      url = `${this.data.baseUrl}/api/product/search?keyword=${encodeURIComponent(this.data.keyword)}&pageNum=${this.data.pageNum}&pageSize=${this.data.pageSize}&type=0`;
     } else if (this.data.type === 1) {
       // 商城商品
       url = `${this.data.baseUrl}/api/product/mall/list?pageNum=${this.data.pageNum}&pageSize=${this.data.pageSize}`;
@@ -139,9 +139,16 @@ Page({
 
   goToDetail(e) {
     const productId = e.currentTarget.dataset.id;
-    wx.navigateTo({
-      url: `/pages/product/detail?id=${productId}`
-    });
+    // 根据类型跳转
+    if (this.data.type === 1) {
+      wx.navigateTo({
+        url: `/pages/mall/detail?id=${productId}`
+      });
+    } else {
+      wx.navigateTo({
+        url: `/pages/product/detail?id=${productId}`
+      });
+    }
   },
 
   onImageError(e) {

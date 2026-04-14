@@ -32,34 +32,26 @@ Page({
       },
       success: (res) => {
         if (res.data.code === 200) {
-          // 处理图片消息，确保URL完整
-          const messages = (res.data.data || []).map(msg => {
-            if (msg.messageType === 2 && msg.content && !msg.content.startsWith('http')) {
-              msg.content = `${app.globalData.baseUrl}${msg.content}`;
-            }
-            return msg;
-          });
-          
+          console.log('聊天消息数据:', res.data.data);
           this.setData({
-            messages: messages
+            messages: res.data.data
           });
           
           // 滚动到底部
           setTimeout(() => {
-            if (messages.length > 0) {
+            const lastMsg = res.data.data[res.data.data.length - 1];
+            if (lastMsg) {
               this.setData({
-                scrollToView: `msg${messages[messages.length - 1].id}`
+                scrollToView: `msg${lastMsg.id}`
               });
             }
-          }, 100);
+          }, 300);
         }
       }
     });
   },
 
   markAsRead() {
-    if (!this.data.sessionId) return;
-    
     wx.request({
       url: `${app.globalData.baseUrl}/api/chat/read`,
       method: 'POST',
@@ -92,8 +84,7 @@ Page({
       url: `${app.globalData.baseUrl}/api/chat/send`,
       method: 'POST',
       header: {
-        token: app.globalData.token,
-        'Content-Type': 'application/json'
+        token: app.globalData.token
       },
       data: {
         sessionId: this.data.sessionId,
@@ -101,28 +92,8 @@ Page({
         messageType: 1,
         content: content
       },
-      success: (res) => {
-        if (res.data.code === 200) {
-          this.loadMessages();
-        } else {
-          wx.showToast({
-            title: '发送失败',
-            icon: 'none'
-          });
-          // 恢复输入内容
-          this.setData({
-            inputValue: content
-          });
-        }
-      },
-      fail: () => {
-        wx.showToast({
-          title: '网络错误',
-          icon: 'none'
-        });
-        this.setData({
-          inputValue: content
-        });
+      success: () => {
+        this.loadMessages();
       }
     });
   },
@@ -147,58 +118,30 @@ Page({
             token: app.globalData.token
           },
           success: (uploadRes) => {
-            try {
-              const data = JSON.parse(uploadRes.data);
-              wx.hideLoading();
+            const data = JSON.parse(uploadRes.data);
+            wx.hideLoading();
+            
+            if (data.code === 200) {
+              const imageUrl = data.data.url;
               
-              if (data.code === 200) {
-                const imageUrl = data.data.url;
-                
-                // 发送图片消息
-                wx.request({
-                  url: `${app.globalData.baseUrl}/api/chat/send`,
-                  method: 'POST',
-                  header: {
-                    token: app.globalData.token,
-                    'Content-Type': 'application/json'
-                  },
-                  data: {
-                    sessionId: this.data.sessionId,
-                    receiverId: this.data.sellerId,
-                    messageType: 2,
-                    content: imageUrl
-                  },
-                  success: (res) => {
-                    if (res.data.code === 200) {
-                      this.loadMessages();
-                    } else {
-                      wx.showToast({
-                        title: '发送失败',
-                        icon: 'none'
-                      });
-                    }
-                  }
-                });
-              } else {
-                wx.showToast({
-                  title: data.message || '上传失败',
-                  icon: 'none'
-                });
-              }
-            } catch (e) {
-              wx.hideLoading();
-              wx.showToast({
-                title: '上传失败',
-                icon: 'none'
+              // 发送图片消息
+              wx.request({
+                url: `${app.globalData.baseUrl}/api/chat/send`,
+                method: 'POST',
+                header: {
+                  token: app.globalData.token
+                },
+                data: {
+                  sessionId: this.data.sessionId,
+                  receiverId: this.data.sellerId,
+                  messageType: 2,
+                  content: imageUrl
+                },
+                success: () => {
+                  this.loadMessages();
+                }
               });
             }
-          },
-          fail: () => {
-            wx.hideLoading();
-            wx.showToast({
-              title: '上传失败',
-              icon: 'none'
-            });
           }
         });
       }
@@ -207,26 +150,8 @@ Page({
 
   previewImage(e) {
     const url = e.currentTarget.dataset.url;
-    if (!url) {
-      wx.showToast({
-        title: '图片加载失败',
-        icon: 'none'
-      });
-      return;
-    }
-    
     wx.previewImage({
-      urls: [url],
-      fail: () => {
-        wx.showToast({
-          title: '预览失败',
-          icon: 'none'
-        });
-      }
+      urls: [url]
     });
-  },
-
-  onImageError(e) {
-    console.log('图片加载失败:', e);
   }
 });
