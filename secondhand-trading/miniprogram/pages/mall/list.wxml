@@ -1,0 +1,33 @@
+<view class="container">
+  <view class="header">
+    <text class="title">商城好物</text>
+    <text class="subtitle">精选商品 品质保障</text>
+  </view>
+
+  <view class="product-list" wx:if="{{products.length > 0}}">
+    <view class="product-card" wx:for="{{products}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
+      <image class="product-image" src="{{item.imageUrl || baseUrl + item.images.split(',')[0]}}" mode="aspectFill" lazy-load="true"></image>
+      <view class="product-info">
+        <text class="product-name">{{item.name}}</text>
+        <text class="product-desc">{{item.description}}</text>
+        <view class="product-bottom">
+          <text class="product-price">¥{{item.price}}</text>
+          <text class="product-sales" wx:if="{{item.salesCount > 0}}">已售{{item.salesCount}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{!loading && products.length === 0}}">
+    <image class="empty-icon" src="/images/empty.png" mode="aspectFit"></image>
+    <text class="empty-text">暂无商品</text>
+  </view>
+
+  <view class="loading" wx:if="{{loading && products.length > 0}}">
+    <text>加载中...</text>
+  </view>
+
+  <view class="no-more" wx:if="{{!hasMore && products.length > 0}}">
+    <text>— 没有更多了 —</text>
+  </view>
+</view>

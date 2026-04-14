@@ -32,6 +32,7 @@ Page({
       },
       success: (res) => {
         if (res.data.code === 200) {
+          console.log('聊天消息数据:', res.data.data);
           this.setData({
             messages: res.data.data
           });

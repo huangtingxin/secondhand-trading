@@ -1,10 +1,13 @@
 package com.secondhand.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.secondhand.common.Result;
 import com.secondhand.entity.Product;
+import com.secondhand.entity.ProductSpec;
 import com.secondhand.entity.User;
 import com.secondhand.mapper.ProductMapper;
+import com.secondhand.mapper.ProductSpecMapper;
 import com.secondhand.mapper.UserMapper;
 import com.secondhand.service.ProductService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,16 +26,19 @@ public class ProductController {
     private ProductMapper productMapper;
 
     @Autowired
+    private ProductSpecMapper productSpecMapper;
+
+    @Autowired
     private UserMapper userMapper;
 
     @PostMapping("/publish")
     public Result<Void> publishProduct(HttpServletRequest request, @RequestBody Product product) {
         Long userId = (Long) request.getAttribute("userId");
 
-        // 检查用户是否被禁言
+        // 检查用户发布状态（status=1才允许发布，status=0禁止发布）
         User user = userMapper.selectById(userId);
-        if (user != null && user.getStatus() != null && user.getStatus() == 0) {
-            return Result.error("您已被禁言，无法发布商品");
+        if (user != null && user.getStatus() != null && user.getStatus() != 1) {
+            return Result.error("您已被系统禁止发布商品");
         }
 
         product.setUserId(userId);
@@ -64,8 +70,9 @@ public class ProductController {
     public Result<Page<Product>> getProductList(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize,
-            @RequestParam(required = false) Integer status) {
-        Page<Product> page = productService.getProductList(pageNum, pageSize, status);
+            @RequestParam(required = false) Integer status,
+            @RequestParam(required = false) Integer type) {
+        Page<Product> page = productService.getProductList(pageNum, pageSize, status, type);
         return Result.success(page);
     }
 
@@ -119,8 +126,9 @@ public class ProductController {
     @GetMapping("/admin/list")
     public Result<Page<Product>> adminGetProducts(
             @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
-        Page<Product> page = productService.adminGetProducts(pageNum, pageSize);
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam(required = false) Integer type) {
+        Page<Product> page = productService.adminGetProducts(pageNum, pageSize, type);
         return Result.success(page);
     }
 
@@ -136,6 +144,10 @@ public class ProductController {
         product.setWantCount(0);
         product.setIsTop(0);
         productMapper.insert(product);
+        
+        // 保存规格
+        saveProductSpecs(product.getId(), product.getSpecList());
+        
         return Result.success(product.getId());
     }
 
@@ -150,9 +162,30 @@ public class ProductController {
             p.setDescription(product.getDescription());
             p.setPrice(product.getPrice());
             p.setImages(product.getImages());
+            p.setCategoryId(product.getCategoryId());
+            p.setStock(product.getStock());
             productMapper.updateById(p);
+            
+            // 更新规格：先删除旧规格，再保存新规格
+            saveProductSpecs(product.getId(), product.getSpecList());
         }
         return Result.success();
+    }
+    
+    /**
+     * 保存商品规格
+     */
+    private void saveProductSpecs(Long productId, List<ProductSpec> specs) {
+        if (specs == null || specs.isEmpty()) {
+            return;
+        }
+        // 先删除旧规格
+        productSpecMapper.delete(new LambdaQueryWrapper<ProductSpec>().eq(ProductSpec::getProductId, productId));
+        // 保存新规格
+        for (ProductSpec spec : specs) {
+            spec.setProductId(productId);
+            productSpecMapper.insert(spec);
+        }
     }
 
     /**
@@ -160,6 +193,8 @@ public class ProductController {
      */
     @PostMapping("/admin/delete/{productId}")
     public Result<Void> adminDeleteProduct(@PathVariable Long productId) {
+        // 先删除关联的规格
+        productSpecMapper.delete(new LambdaQueryWrapper<ProductSpec>().eq(ProductSpec::getProductId, productId));
         productMapper.deleteById(productId);
         return Result.success();
     }

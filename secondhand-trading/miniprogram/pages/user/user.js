@@ -23,34 +23,16 @@ Page({
   goToMyProducts() {
     if (!app.checkLogin()) return;
     
-    wx.showLoading({
-      title: '加载中...'
+    wx.navigateTo({
+      url: '/pages/user/my-products'
     });
+  },
 
-    wx.request({
-      url: `${app.globalData.baseUrl}/api/product/my`,
-      header: {
-        token: app.globalData.token
-      },
-      success: (res) => {
-        wx.hideLoading();
-        
-        if (res.data.code === 200) {
-          // 这里可以跳转到我的发布页面，暂时用弹窗展示
-          if (res.data.data.length === 0) {
-            wx.showToast({
-              title: '暂无发布',
-              icon: 'none'
-            });
-          } else {
-            wx.showModal({
-              title: '我的发布',
-              content: `共发布了${res.data.data.length}个商品`,
-              showCancel: false
-            });
-          }
-        }
-      }
+  goToMessages() {
+    if (!app.checkLogin()) return;
+    
+    wx.navigateTo({
+      url: '/pages/chat/sessions'
     });
   },
 

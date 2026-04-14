@@ -24,6 +24,9 @@ public class OrderItem implements Serializable {
 
     private String productImage;
 
+    // 商品类型 0-闲置 1-商城
+    private Integer productType;
+
     private Long specId;
 
     private String specInfo;

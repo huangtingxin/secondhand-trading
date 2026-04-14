@@ -2,30 +2,36 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
+  background-color: #f5f5f5;
 }
 
 .message-list {
   flex: 1;
   padding: 20rpx;
+  overflow-y: auto;
 }
 
 .message-item {
   display: flex;
   margin-bottom: 30rpx;
+  align-items: flex-start;
 }
 
-.my-message {
-  flex-direction: row-reverse;
-}
-
-.other-message {
+/* 对方消息 - 靠左 */
+.message-item.other {
   flex-direction: row;
+}
+
+/* 我的消息 - 靠右 */
+.message-item.mine {
+  flex-direction: row-reverse;
 }
 
 .avatar {
   width: 80rpx;
   height: 80rpx;
   border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .message-content {
@@ -33,28 +39,46 @@
   margin: 0 20rpx;
 }
 
-.message-bubble {
+.sender-name {
+  font-size: 22rpx;
+  color: #999;
+  margin-bottom: 8rpx;
+}
+
+.message-item.mine .sender-name {
+  text-align: right;
+}
+
+/* 对方气泡 */
+.bubble {
   padding: 20rpx;
   border-radius: 8rpx;
   background-color: white;
   font-size: 28rpx;
   word-wrap: break-word;
+  line-height: 1.5;
 }
 
-.my-message .message-bubble {
+/* 我的气泡 - 绿色 */
+.message-item.mine .bubble {
   background-color: #95ec69;
 }
 
-.message-bubble image {
-  max-width: 400rpx;
-  border-radius: 8rpx;
+/* 对方气泡 - 小三角效果（用伪元素模拟） */
+.message-item.other .bubble {
+  border-top-left-radius: 0;
 }
 
-.message-time {
-  font-size: 22rpx;
-  color: #999;
-  margin-top: 10rpx;
-  text-align: center;
+/* 我的气泡 - 小三角效果 */
+.message-item.mine .bubble {
+  border-top-right-radius: 0;
+}
+
+.message-bubble image,
+.bubble-image {
+  max-width: 400rpx;
+  max-height: 400rpx;
+  border-radius: 8rpx;
 }
 
 .input-bar {
@@ -64,27 +88,32 @@
   background-color: white;
   border-top: 1rpx solid #eee;
   box-sizing: border-box;
+  /* 适配全面屏底部安全区 */
+  padding-bottom: calc(20rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
 }
 
 .image-btn {
   width: 70rpx;
   height: 70rpx;
   line-height: 70rpx;
+  text-align: center;
   padding: 0;
   margin-right: 20rpx;
-  background-color: transparent;
+  background-color: #f0f0f0;
+  border-radius: 50%;
   font-size: 40rpx;
   flex-shrink: 0;
 }
 
 .message-input {
   flex: 1;
-  min-width: 200rpx;
+  min-width: 0;
   height: 70rpx;
   line-height: 70rpx;
   padding: 0 20rpx;
   background-color: #f5f5f5;
-  border-radius: 8rpx;
+  border-radius: 35rpx;
   font-size: 28rpx;
   color: #333;
   box-sizing: border-box;
@@ -96,13 +125,14 @@
 
 .send-btn {
   margin-left: 20rpx;
-  width: 100rpx;
-  height: 60rpx;
-  line-height: 60rpx;
+  width: 120rpx;
+  height: 70rpx;
+  line-height: 70rpx;
+  text-align: center;
   padding: 0;
   background-color: #07c160;
   color: white;
-  border-radius: 8rpx;
-  font-size: 26rpx;
+  border-radius: 35rpx;
+  font-size: 28rpx;
   flex-shrink: 0;
 }

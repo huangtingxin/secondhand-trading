@@ -24,8 +24,6 @@ public class ProductSpec implements Serializable {
 
     private Integer stock;
 
-    private String image;
-
     private Integer sortOrder;
 
     @TableField(fill = FieldFill.INSERT)

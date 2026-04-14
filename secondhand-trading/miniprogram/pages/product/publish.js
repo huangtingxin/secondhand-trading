@@ -2,13 +2,35 @@ const app = getApp();
 
 Page({
   data: {
+    baseUrl: app.globalData.baseUrl,
     images: [],
     name: '',
     price: '',
     description: ''
   },
 
+  onLoad() {
+    // 同步最新 token
+    const token = wx.getStorageSync('token');
+    if (token) {
+      app.globalData.token = token;
+    }
+  },
+
+  onShow() {
+    // 每次显示页面时清空数据
+    this.setData({
+      images: [],
+      name: '',
+      price: '',
+      description: ''
+    });
+  },
+
   chooseImage() {
+    // 检查登录状态
+    if (!app.checkLogin()) return;
+
     const maxCount = 9 - this.data.images.length;
     
     wx.chooseImage({
@@ -82,6 +104,9 @@ Page({
   },
 
   submitProduct() {
+    // 检查登录状态
+    if (!app.checkLogin()) return;
+
     if (this.data.images.length === 0) {
       wx.showToast({
         title: '请至少上传一张图片',
@@ -132,7 +157,10 @@ Page({
           });
           
           setTimeout(() => {
-            wx.navigateBack();
+            // 发布成功后跳转到首页
+            wx.switchTab({
+              url: '/pages/index/index'
+            });
           }, 1500);
         } else {
           wx.showToast({

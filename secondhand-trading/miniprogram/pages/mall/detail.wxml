@@ -1,0 +1,128 @@
+<view class="container" wx:if="{{product}}">
+  <swiper class="swiper" indicator-dots autoplay circular bindchange="onImageChange">
+    <swiper-item wx:for="{{images}}" wx:key="index">
+      <image class="swiper-image" src="{{baseUrl}}{{item}}" mode="aspectFill" bindtap="previewImage" data-index="{{index}}"></image>
+    </swiper-item>
+  </swiper>
+
+  <view class="image-indicator">
+    <text>{{currentIndex + 1}} / {{images.length}}</text>
+  </view>
+
+  <view class="product-info">
+    <view class="price-row">
+      <text class="price">¥{{currentPrice}}</text>
+      <view class="stats">
+        <text class="stat-item">库存 {{currentStock}}</text>
+      </view>
+    </view>
+    <text class="product-name">{{product.name}}</text>
+    <text class="category-tag" wx:if="{{product.categoryName}}">{{product.categoryName}}</text>
+  </view>
+
+  <!-- 规格选择 -->
+  <view class="spec-section" wx:if="{{specs.length > 0}}">
+    <view class="section-title">选择规格</view>
+    <view class="spec-list">
+      <view class="spec-item {{selectedSpec && selectedSpec.id === item.id ? 'selected' : ''}}" 
+            wx:for="{{specs}}" wx:key="id" bindtap="selectSpec" data-id="{{item.id}}">
+        <text>{{item.specName}}</text>
+        <text class="spec-price">¥{{item.price}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 数量选择 -->
+  <view class="quantity-section">
+    <view class="section-title">购买数量</view>
+    <view class="quantity-row">
+      <text class="quantity-label">数量</text>
+      <view class="quantity-control">
+        <text class="qty-btn" bindtap="decreaseQty">-</text>
+        <text class="qty-value">{{quantity}}</text>
+        <text class="qty-btn" bindtap="increaseQty">+</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="description-section" wx:if="{{product.description}}">
+    <view class="section-title">商品描述</view>
+    <view class="description-content">{{product.description}}</view>
+  </view>
+
+  <!-- 底部占位 -->
+  <view class="bottom-placeholder"></view>
+
+  <view class="action-bar">
+    <view class="action-left">
+      <button class="action-btn contact-btn" bindtap="goToChat">
+        <text class="btn-text">咨询</text>
+      </button>
+    </view>
+    <view class="action-right">
+      <button class="buy-btn" bindtap="showOrderForm">立即购买</button>
+    </view>
+  </view>
+</view>
+
+<!-- 订单表单弹窗 -->
+<view class="modal-mask" wx:if="{{showOrderForm}}" bindtap="hideOrderForm"></view>
+<view class="order-form {{showOrderForm ? 'show' : ''}}">
+  <view class="form-header">
+    <text>填写订单信息</text>
+    <text class="close-btn" bindtap="hideOrderForm">×</text>
+  </view>
+  <view class="form-content">
+    <view class="order-summary">
+      <image class="order-image" src="{{images[0] ? (baseUrl + images[0]) : ''}}" mode="aspectFill"></image>
+      <view class="order-info">
+        <text class="order-name">{{product.name}}</text>
+        <text class="order-spec" wx:if="{{selectedSpec}}">{{selectedSpec.specName}}</text>
+        <view class="order-price-row">
+          <text class="order-price">¥{{currentPrice}}</text>
+          <text class="order-qty">x{{quantity}}</text>
+        </view>
+      </view>
+    </view>
+    
+    <view class="form-item">
+      <text class="form-label">姓名</text>
+      <input class="form-input" placeholder="请输入收货人姓名" value="{{receiverName}}" bindinput="onReceiverNameInput"/>
+    </view>
+    <view class="form-item">
+      <text class="form-label">电话</text>
+      <input class="form-input" type="number" placeholder="请输入联系电话" value="{{receiverPhone}}" bindinput="onReceiverPhoneInput"/>
+    </view>
+    <view class="form-item">
+      <text class="form-label">地址</text>
+      <input class="form-input" placeholder="请输入收货地址" value="{{receiverAddress}}" bindinput="onReceiverAddressInput"/>
+    </view>
+    <view class="form-item">
+      <text class="form-label">备注</text>
+      <input class="form-input" placeholder="选填，可备注特殊要求" value="{{remark}}" bindinput="onRemarkInput"/>
+    </view>
+    
+    <view class="total-row">
+      <text>合计：</text>
+      <text class="total-price">¥{{totalAmount}}</text>
+    </view>
+    
+    <view class="pay-type-row">
+      <text class="pay-label">支付方式</text>
+      <view class="pay-options">
+        <view class="pay-option {{payType === 1 ? 'selected' : ''}}" bindtap="selectPayType" data-type="1">
+          <text>微信支付</text>
+        </view>
+        <view class="pay-option {{payType === 2 ? 'selected' : ''}}" bindtap="selectPayType" data-type="2">
+          <text>支付宝</text>
+        </view>
+      </view>
+    </view>
+    
+    <button class="submit-btn" bindtap="submitOrder" loading="{{submitting}}">提交订单</button>
+  </view>
+</view>
+
+<view class="loading" wx:if="{{!product}}">
+  <text>加载中...</text>
+</view>
