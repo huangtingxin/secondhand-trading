@@ -1,0 +1,68 @@
+<view class="container">
+  <!-- 状态标签 -->
+  <view class="tabs">
+    <view class="tab {{currentStatus === -1 ? 'active' : ''}}" bindtap="switchTab" data-status="-1">全部</view>
+    <view class="tab {{currentStatus === 0 ? 'active' : ''}}" bindtap="switchTab" data-status="0">待支付</view>
+    <view class="tab {{currentStatus === 1 ? 'active' : ''}}" bindtap="switchTab" data-status="1">待发货</view>
+    <view class="tab {{currentStatus === 2 ? 'active' : ''}}" bindtap="switchTab" data-status="2">已完成</view>
+    <view class="tab {{currentStatus === 4 ? 'active' : ''}}" bindtap="switchTab" data-status="4">退款/退货</view>
+  </view>
+
+  <!-- 订单列表 -->
+  <view class="order-list">
+    <view class="order-card" wx:for="{{orders}}" wx:key="orderNo">
+      <view class="order-header">
+        <text class="order-no">订单号: {{item.order.orderNo}}</text>
+        <text class="order-status status-{{item.order.status}}">{{getStatusText(item.order.status)}}</text>
+      </view>
+      
+      <!-- 订单商品 -->
+      <view class="order-items">
+        <view class="order-item" wx:for="{{item.items}}" wx:key="id" wx:for-item="goods" bindtap="goToDetail" data-orderno="{{item.order.orderNo}}">
+          <image class="goods-image" src="{{goods.productImage}}" mode="aspectFill"></image>
+          <view class="goods-info">
+            <text class="goods-name">{{goods.productName}}</text>
+            <text class="goods-spec" wx:if="{{goods.specInfo}}">{{goods.specInfo}}</text>
+            <view class="goods-bottom">
+              <text class="goods-price">¥{{goods.price}}</text>
+              <text class="goods-quantity">x{{goods.quantity}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="order-footer">
+        <text class="order-total">共{{item.items.length}}件商品，合计: ¥{{item.order.totalAmount}}</text>
+      </view>
+
+      <!-- 操作按钮 -->
+      <view class="order-actions">
+        <!-- 待支付：取消 + 支付 -->
+        <button class="btn btn-default" wx:if="{{item.order.status === 0}}" catchtap="cancelOrder" data-orderno="{{item.order.orderNo}}">取消订单</button>
+        <button class="btn btn-primary" wx:if="{{item.order.status === 0}}" catchtap="payOrder" data-orderno="{{item.order.orderNo}}" data-amount="{{item.order.payAmount}}">去支付</button>
+        
+        <!-- 待发货：退款 -->
+        <button class="btn btn-default" wx:if="{{item.order.status === 1}}" catchtap="applyRefund" data-orderno="{{item.order.orderNo}}">申请退款</button>
+        
+        <!-- 已完成：申请售后 -->
+        <button class="btn btn-default" wx:if="{{item.order.status === 2}}" catchtap="applyRefund" data-orderno="{{item.order.orderNo}}">申请售后</button>
+        
+        <!-- 已取消/退款中/已退款：删除订单 -->
+        <button class="btn btn-default" wx:if="{{item.order.status === 3 || item.order.status === 5}}" catchtap="deleteOrder" data-orderno="{{item.order.orderNo}}">删除订单</button>
+        
+        <!-- 查看详情 -->
+        <button class="btn btn-outline" catchtap="goToDetail" data-orderno="{{item.order.orderNo}}">查看详情</button>
+      </view>
+    </view>
+
+    <!-- 空状态 -->
+    <view class="empty" wx:if="{{orders.length === 0 && !loading}}">
+      <text>暂无订单</text>
+    </view>
+
+    <!-- 加载中 -->
+    <view class="loading" wx:if="{{loading}}">
+      <text>加载中...</text>
+    </view>
+  </view>
+</view>
