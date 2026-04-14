@@ -12,7 +12,9 @@ Page({
     scrollToView: '',
     chatTitle: '聊天',
     isCustomerService: false,  // 是否是客服模式
-    productInfo: null          // 客服模式下传递的商品信息
+    productInfo: null,         // 客服模式下传递的商品信息
+    pollTimer: null,           // 轮询定时器
+    lastMessageId: null        // 最后一条消息ID，用于判断是否有新消息
   },
 
   onLoad(options) {
@@ -41,9 +43,10 @@ Page({
       // 初始化客服会话
       this.initCustomerServiceSession();
     } else {
-      // 普通商品咨询模式
+      // 普通商品咨询模式 - 从URL参数或本地存储获取sessionId
+      const sessionId = options.sessionId || wx.getStorageSync('currentSessionId');
       this.setData({
-        sessionId: options.sessionId,
+        sessionId: sessionId,
         sellerId: options.sellerId,
         productId: options.productId
       });
@@ -53,14 +56,77 @@ Page({
     this.markAsRead();
   },
 
+  onShow() {
+    // 每次显示页面时刷新消息
+    if (this.data.sessionId) {
+      this.loadMessages();
+      this.startPolling();
+    }
+  },
+
+  onHide() {
+    // 页面隐藏时停止轮询
+    this.stopPolling();
+  },
+
+  onUnload() {
+    // 页面卸载时停止轮询并保存sessionId
+    this.stopPolling();
+    if (this.data.sessionId && this.data.isCustomerService) {
+      wx.setStorageSync('customerSessionId', this.data.sessionId);
+      wx.setStorageSync('currentSessionId', this.data.sessionId);
+    }
+  },
+
+  // 启动轮询
+  startPolling() {
+    this.stopPolling(); // 先停止之前的
+    this.pollTimer = setInterval(() => {
+      if (this.data.sessionId) {
+        this.loadMessages(true); // 静默加载，不显示loading
+      }
+    }, 3000); // 每3秒轮询一次
+  },
+
+  // 停止轮询
+  stopPolling() {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+  },
+
   // 初始化客服会话
   initCustomerServiceSession() {
+    // 检查是否有已保存的客服会话
+    const savedSessionId = wx.getStorageSync('customerSessionId');
+    
+    if (savedSessionId) {
+      // 直接使用已保存的会话
+      this.setData({
+        sessionId: savedSessionId,
+        sellerId: 999999  // 固定客服ID
+      });
+      this.loadMessages();
+      this.startPolling();
+      
+      // 如果有商品信息，发送商品卡片消息
+      if (this.data.productInfo) {
+        this.sendProductCard();
+      }
+      return;
+    }
+    
+    // 没有保存的会话，创建新的
     wx.request({
       url: `${this.data.baseUrl}/api/chat/customer/init`,
       method: 'POST',
       header: {
         'Content-Type': 'application/json',
         token: app.globalData.token
+      },
+      data: {
+        productId: this.data.productId || null
       },
       success: (res) => {
         if (res.data.code === 200) {
@@ -69,7 +135,12 @@ Page({
             sessionId: sessionData.sessionId,
             sellerId: sessionData.serviceId  // 客服ID
           });
+          // 保存会话ID
+          wx.setStorageSync('customerSessionId', sessionData.sessionId);
+          wx.setStorageSync('currentSessionId', sessionData.sessionId);
+          
           this.loadMessages();
+          this.startPolling();
           
           // 如果有商品信息，发送商品卡片消息
           if (this.data.productInfo) {
@@ -101,7 +172,8 @@ Page({
         sessionId: this.data.sessionId,
         receiverId: this.data.sellerId,
         messageType: 3,  // 3=商品卡片
-        content: JSON.stringify(productInfo)
+        content: JSON.stringify(productInfo),
+        productId: this.data.productId  // 添加商品ID
       },
       success: (res) => {
         if (res.data.code === 200) {
@@ -111,7 +183,7 @@ Page({
     });
   },
 
-  loadMessages() {
+  loadMessages(silent = false) {
     if (!this.data.sessionId) return;
 
     wx.request({
@@ -121,19 +193,27 @@ Page({
       },
       success: (res) => {
         if (res.data.code === 200) {
+          const newMessages = res.data.data || [];
+          const lastMessageId = newMessages.length > 0 ? newMessages[newMessages.length - 1].id : null;
+          
+          // 检查是否有新消息（用于播放提示音等）
+          const hasNewMessages = this.data.lastMessageId && lastMessageId && lastMessageId > this.data.lastMessageId;
+          
           this.setData({
-            messages: res.data.data
+            messages: newMessages,
+            lastMessageId: lastMessageId
           });
           
-          // 滚动到底部
-          setTimeout(() => {
-            const lastMsg = res.data.data[res.data.data.length - 1];
-            if (lastMsg) {
-              this.setData({
-                scrollToView: `msg${lastMsg.id}`
-              });
-            }
-          }, 300);
+          // 滚动到底部（仅在有新消息或非静默加载时）
+          if (!silent || hasNewMessages) {
+            setTimeout(() => {
+              if (newMessages.length > 0) {
+                this.setData({
+                  scrollToView: `msg${newMessages[newMessages.length - 1].id}`
+                });
+              }
+            }, 300);
+          }
         }
       }
     });

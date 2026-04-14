@@ -41,7 +41,7 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/auth/login", "/api/auth/test-login", "/api/auth/admin-login", "/api/auth/send-code", "/api/auth/sms-login", "/api/file/upload")
+                .excludePathPatterns("/api/auth/login", "/api/auth/test-login", "/api/auth/admin-login", "/api/auth/send-code", "/api/auth/sms-login", "/api/file/upload", "/api/order/pay")
                 .excludePathPatterns("/api/product/list", "/api/product/mall/list", "/api/product/detail/**", "/api/product/search")
                 .excludePathPatterns("/api/announcement/**", "/api/advertisement/**", "/api/service/**")
                 .excludePathPatterns("/*.html", "/**/*.html")

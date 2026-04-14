@@ -210,4 +210,15 @@ public class ChatService {
         
         return result;
     }
+
+    /**
+     * 管理员标记会话已读（清零买家未读数）
+     */
+    public void markCustomerSessionRead(Long sessionId) {
+        ChatSession session = chatSessionMapper.selectById(sessionId);
+        if (session != null) {
+            session.setBuyerUnread(0);
+            chatSessionMapper.updateById(session);
+        }
+    }
 }

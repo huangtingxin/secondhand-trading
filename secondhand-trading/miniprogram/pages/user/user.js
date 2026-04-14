@@ -36,6 +36,14 @@ Page({
     });
   },
 
+  goToOrders() {
+    if (!app.checkLogin()) return;
+    
+    wx.navigateTo({
+      url: '/pages/order/list'
+    });
+  },
+
   logout() {
     wx.showModal({
       title: '提示',

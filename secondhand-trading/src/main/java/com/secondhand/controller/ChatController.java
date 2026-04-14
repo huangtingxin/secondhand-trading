@@ -81,12 +81,21 @@ public class ChatController {
      * 初始化客服会话
      */
     @PostMapping("/customer/init")
-    public Result<Map<String, Object>> initCustomerService(HttpServletRequest request) {
+    public Result<Map<String, Object>> initCustomerService(HttpServletRequest request, 
+            @RequestBody(required = false) Map<String, Object> params) {
         Long userId = (Long) request.getAttribute("userId");
+        
+        // 获取商品ID（可选）
+        Long productId = null;
+        if (params != null && params.get("productId") != null) {
+            if (params.get("productId") instanceof Number) {
+                productId = ((Number) params.get("productId")).longValue();
+            }
+        }
         
         // 获取或创建客服会话（客服ID固定为 999999）
         Long CUSTOMER_SERVICE_ID = 999999L;
-        Long sessionId = chatService.createOrGetSession(userId, CUSTOMER_SERVICE_ID, null);
+        Long sessionId = chatService.createOrGetSession(userId, CUSTOMER_SERVICE_ID, productId);
         
         Map<String, Object> result = new HashMap<>();
         result.put("sessionId", sessionId);
@@ -101,5 +110,15 @@ public class ChatController {
     public Result<List<Map<String, Object>>> getCustomerSessions() {
         List<Map<String, Object>> sessions = chatService.getCustomerSessions();
         return Result.success(sessions);
+    }
+
+    /**
+     * 管理员标记会话已读（清零买家未读数）
+     */
+    @PostMapping("/customer/mark-read")
+    public Result<Void> markCustomerSessionRead(@RequestBody Map<String, Long> params) {
+        Long sessionId = params.get("sessionId");
+        chatService.markCustomerSessionRead(sessionId);
+        return Result.success();
     }
 }

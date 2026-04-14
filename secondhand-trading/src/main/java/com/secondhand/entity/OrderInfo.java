@@ -42,6 +42,8 @@ public class OrderInfo implements Serializable {
 
     private LocalDateTime refundTime;
 
+    private String refundReason;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 

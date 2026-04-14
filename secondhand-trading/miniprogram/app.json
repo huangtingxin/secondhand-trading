@@ -12,6 +12,8 @@
     "pages/user/user",
     "pages/user/collections",
     "pages/user/my-products",
+    "pages/order/list",
+    "pages/order/detail",
     "pages/login/login"
   ],
   "window": {

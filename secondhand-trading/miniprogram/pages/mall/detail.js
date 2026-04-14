@@ -243,7 +243,8 @@ Page({
       url: `${this.data.baseUrl}/api/order/pay`,
       method: 'POST',
       header: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'token': app.globalData.token
       },
       data: {
         orderNo: orderNo,

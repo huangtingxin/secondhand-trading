@@ -85,6 +85,19 @@ public class OrderController {
     }
 
     /**
+     * 申请退款/退货
+     */
+    @PostMapping("/refund/apply")
+    public Result<Void> applyRefund(HttpServletRequest request, @RequestBody Map<String, String> params) {
+        Long userId = (Long) request.getAttribute("userId");
+        String orderNo = params.get("orderNo");
+        String reason = params.get("reason");
+        
+        orderService.applyRefund(orderNo, userId, reason);
+        return Result.success();
+    }
+
+    /**
      * 确认收货
      */
     @PostMapping("/confirm")
@@ -93,6 +106,18 @@ public class OrderController {
         String orderNo = params.get("orderNo");
         
         orderService.confirmOrder(orderNo, userId);
+        return Result.success();
+    }
+
+    /**
+     * 删除订单
+     */
+    @PostMapping("/delete")
+    public Result<Void> deleteOrder(HttpServletRequest request, @RequestBody Map<String, String> params) {
+        Long userId = (Long) request.getAttribute("userId");
+        String orderNo = params.get("orderNo");
+        
+        orderService.deleteOrder(orderNo, userId);
         return Result.success();
     }
 

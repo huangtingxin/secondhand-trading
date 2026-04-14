@@ -277,6 +277,55 @@ public class OrderService {
     }
 
     /**
+     * 申请退款/退货
+     */
+    @Transactional
+    public void applyRefund(String orderNo, Long userId, String reason) {
+        OrderInfo order = orderInfoMapper.selectOne(new LambdaQueryWrapper<OrderInfo>()
+                .eq(OrderInfo::getOrderNo, orderNo)
+                .eq(OrderInfo::getUserId, userId));
+
+        if (order == null) {
+            throw new RuntimeException("订单不存在");
+        }
+
+        if (order.getStatus() != 1 && order.getStatus() != 2) {
+            throw new RuntimeException("该订单不支持退款");
+        }
+
+        // 状态改为退款中
+        order.setStatus(4);
+        order.setRefundReason(reason);
+        order.setRefundTime(LocalDateTime.now());
+        orderInfoMapper.updateById(order);
+    }
+
+    /**
+     * 删除订单（仅已取消/已退款状态可删除）
+     */
+    @Transactional
+    public void deleteOrder(String orderNo, Long userId) {
+        OrderInfo order = orderInfoMapper.selectOne(new LambdaQueryWrapper<OrderInfo>()
+                .eq(OrderInfo::getOrderNo, orderNo)
+                .eq(OrderInfo::getUserId, userId));
+
+        if (order == null) {
+            throw new RuntimeException("订单不存在");
+        }
+
+        if (order.getStatus() != 3 && order.getStatus() != 5) {
+            throw new RuntimeException("该订单不可删除");
+        }
+
+        // 删除订单项
+        orderItemMapper.delete(new LambdaQueryWrapper<OrderItem>()
+                .eq(OrderItem::getOrderNo, orderNo));
+
+        // 删除订单
+        orderInfoMapper.deleteById(order.getId());
+    }
+
+    /**
      * 管理员确认配送完成
      */
     @Transactional
